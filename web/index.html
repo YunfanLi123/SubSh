@@ -1,0 +1,2937 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#e3002a">
+<title>上海地铁</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --panel: rgba(255, 255, 255, 0.88);
+    --panel-solid: #ffffff;
+    --border: rgba(15, 23, 42, 0.09);
+    --text: #0f172a;
+    --sub: #64748b;
+    --chip-bg: rgba(241, 245, 249, 0.92);
+    --accent: #e3002b;
+    --green: #16a34a;
+    --orange: #ea580c;
+    --shadow: 0 8px 28px rgba(15, 23, 42, 0.13);
+    --ease-ios: cubic-bezier(0.32, 0.72, 0, 1);
+    --ease-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+  }
+  body.dark {
+    --bg: #111418;
+    --panel: rgba(24, 28, 34, 0.94);
+    --panel-solid: #181c22;
+    --border: rgba(255, 255, 255, 0.13);
+    --text: #f1f5f9;
+    --sub: #94a3b8;
+    --chip-bg: #252b34;
+    --shadow: 0 8px 26px rgba(0, 0, 0, 0.55);
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Roboto, sans-serif;
+    touch-action: none;
+    overscroll-behavior: none;
+  }
+  #stage {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    background: var(--bg);
+    cursor: grab;
+  }
+  #stage:active { cursor: grabbing; }
+  .splash-cover {
+    position: fixed;
+    inset: 0;
+    z-index: 999;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: max(68px, env(safe-area-inset-top)) 28px max(54px, env(safe-area-inset-bottom));
+    background:
+      radial-gradient(95% 65% at 15% 12%, rgba(255, 90, 120, 0.22) 0%, rgba(255, 90, 120, 0) 60%),
+      radial-gradient(85% 60% at 88% 22%, rgba(56, 189, 248, 0.22) 0%, rgba(56, 189, 248, 0) 58%),
+      radial-gradient(90% 65% at 50% 95%, rgba(255, 196, 54, 0.24) 0%, rgba(255, 196, 54, 0) 60%),
+      linear-gradient(160deg, #fffdf9 0%, #fff4f6 52%, #f1f9ff 100%);
+    color: #0f172a;
+    overflow: hidden;
+    will-change: opacity, transform;
+    transition: opacity 0.48s var(--ease-ios), transform 0.52s var(--ease-ios);
+  }
+  .splash-cover.leaving {
+    opacity: 0;
+    transform: translateY(-28px) scale(1.06);
+    pointer-events: none;
+  }
+  .splash-cover.gone {
+    display: none;
+  }
+  .splash-bg-svg path {
+    stroke-dasharray: 1200;
+    stroke-dashoffset: 1200;
+    animation: splashTrackDraw 1.6s var(--ease-ios) forwards;
+  }
+  .splash-bg-svg path:nth-child(2) { animation-delay: 0.1s; }
+  .splash-bg-svg path:nth-child(3) { animation-delay: 0.18s; }
+  .splash-bg-svg path:nth-child(4) { animation-delay: 0.25s; }
+  .splash-bg-svg path:nth-child(5) { animation-delay: 0.32s; }
+  @keyframes splashTrackDraw {
+    to { stroke-dashoffset: 0; }
+  }
+  .splash-bg-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0.46;
+    pointer-events: none;
+  }
+  .splash-center {
+    position: relative;
+    z-index: 2;
+    margin-top: auto;
+    margin-bottom: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 16px;
+    animation: splashRise 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  @keyframes splashRise {
+    from { opacity: 0; transform: translateY(18px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .splash-emblem {
+    width: 96px;
+    height: 96px;
+    border-radius: 26px;
+    background: linear-gradient(135deg, #ff2e54 0%, #ff7a2f 100%);
+    box-shadow: 0 18px 40px rgba(255, 58, 92, 0.34), inset 0 2px 2px rgba(255, 255, 255, 0.36);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    position: relative;
+    overflow: hidden;
+  }
+  .splash-emblem::before {
+    content: "";
+    position: absolute;
+    top: -36px;
+    left: -18px;
+    right: -18px;
+    height: 76px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.18);
+  }
+  .splash-logo-txt {
+    position: relative;
+    font-size: 25px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #ffffff;
+    text-shadow: 0 2px 6px rgba(160, 12, 36, 0.28);
+    line-height: 1;
+  }
+  .splash-emblem-bars {
+    position: relative;
+    display: flex;
+    gap: 4px;
+  }
+  .splash-emblem-bars span {
+    width: 12px;
+    height: 3.5px;
+    border-radius: 2px;
+  }
+  .splash-title {
+    margin: 8px 0 0;
+    font-size: 36px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    padding-left: 0.14em;
+    color: #0f172a;
+    line-height: 1.18;
+  }
+  .splash-subtitle {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: 0.42em;
+    padding-left: 0.42em;
+    background: linear-gradient(90deg, #ff2e54, #ff7a2f);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .splash-bottom {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 264px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    animation: splashRise 0.82s 0.1s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .splash-enter-btn {
+    width: 100%;
+    height: 50px;
+    border-radius: 999px;
+    border: none;
+    background: linear-gradient(135deg, #ff2e54 0%, #ff7a2f 100%);
+    color: #ffffff;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    padding-left: 0.18em;
+    cursor: pointer;
+    box-shadow: 0 12px 28px rgba(255, 62, 88, 0.34);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: transform 0.14s ease, filter 0.14s ease;
+  }
+  .splash-enter-btn:active {
+    transform: scale(0.96);
+    filter: brightness(0.95);
+  }
+  .top-dock {
+    position: fixed;
+    top: max(8px, env(safe-area-inset-top));
+    left: 10px;
+    right: 10px;
+    max-width: 520px;
+    margin: 0 auto;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    pointer-events: none;
+    transform-origin: top center;
+    transition: transform 0.38s var(--ease-ios), opacity 0.26s var(--ease-ios);
+  }
+  body.top-collapsed .top-dock {
+    transform: translateY(calc(-100% - 24px)) scale(0.96);
+    opacity: 0;
+  }
+  body.top-collapsed .top-dock .card {
+    pointer-events: none;
+  }
+  .top-mini-pill {
+    position: fixed;
+    top: max(10px, env(safe-area-inset-top));
+    left: 12px;
+    z-index: 31;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 38px;
+    padding: 0 14px 0 11px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--text);
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    max-width: calc(100vw - 24px);
+    transform: translateY(-20px) scale(0.88);
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 0.34s var(--ease-spring), opacity 0.24s var(--ease-ios);
+  }
+  body.top-collapsed .top-mini-pill {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .top-mini-pill:active { transform: scale(0.93); }
+  .top-mini-pill svg {
+    width: 15px; height: 15px; stroke: var(--accent); fill: none;
+    stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0;
+  }
+  .top-mini-pill span {
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .card {
+    pointer-events: auto;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+  .route-bar {
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .route-inputs-row { display: flex; align-items: center; gap: 6px; }
+  .inputs-col { flex: 1; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .input-wrap {
+    position: relative; display: flex; align-items: center;
+    background: var(--chip-bg); border-radius: 10px; padding: 0 8px; height: 35px;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-right: 7px; }
+  .dot.start { background: var(--green); }
+  .dot.end { background: var(--accent); }
+  .input-wrap input {
+    flex: 1; min-width: 0; border: none; outline: none; background: transparent;
+    color: var(--text); font-size: 13.5px; user-select: text; -webkit-user-select: text;
+  }
+  .input-wrap input::placeholder { color: var(--sub); }
+  .clear-x {
+    border: none; background: transparent; color: var(--sub);
+    font-size: 17px; padding: 2px 5px; cursor: pointer; display: none;
+  }
+  .clear-x.show { display: inline-block; }
+  .side-actions { display: flex; flex-direction: column; gap: 5px; }
+  .icon-sq {
+    width: 35px; height: 35px; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--chip-bg); color: var(--text);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; padding: 0; font-size: 13px; font-weight: 700;
+    transition: transform 0.22s var(--ease-spring), background 0.18s ease, box-shadow 0.18s ease;
+  }
+  .icon-sq.primary { background: var(--accent); color: #fff; border-color: transparent; }
+  .icon-sq:active { transform: scale(0.88); }
+  .icon-sq svg {
+    width: 17px; height: 17px; stroke: currentColor; fill: none;
+    stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round;
+    transition: transform 0.35s var(--ease-spring);
+  }
+  .icon-sq.spin svg { transform: rotate(180deg); }
+  .toolbar-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .pill-btn {
+    border: 1px solid var(--border); background: var(--chip-bg); color: var(--text);
+    border-radius: 999px; padding: 4px 11px; font-size: 12px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+    transition: transform 0.2s var(--ease-spring), background 0.2s var(--ease-ios), color 0.2s ease, opacity 0.2s ease;
+  }
+  .pill-btn:active { transform: scale(0.92); }
+  .pill-btn.active { background: var(--accent); color: #fff; border-color: transparent; }
+  .pill-btn.ghost { background: transparent; }
+  .status-mini {
+    font-size: 11.5px; color: var(--sub); overflow: hidden;
+    text-overflow: ellipsis; white-space: nowrap; flex: 1; text-align: right;
+  }
+  .suggest-box {
+    max-height: 0; overflow: hidden; opacity: 0;
+    transform: translateY(-8px) scale(0.985);
+    pointer-events: none; padding: 0 6px;
+    border-width: 0; box-shadow: none;
+    -webkit-overflow-scrolling: touch; touch-action: pan-y;
+    transform-origin: top center;
+    transition: max-height 0.34s var(--ease-ios), opacity 0.24s var(--ease-ios), transform 0.32s var(--ease-ios), padding 0.28s var(--ease-ios);
+  }
+  .suggest-box.show {
+    max-height: 52vh; overflow-y: auto; opacity: 1;
+    transform: translateY(0) scale(1);
+    pointer-events: auto; padding: 6px;
+    border-width: 1px; box-shadow: var(--shadow);
+  }
+  .cat-tabs {
+    display: flex; gap: 6px; padding: 2px 2px 8px;
+    border-bottom: 1px solid var(--border); margin-bottom: 4px;
+    position: sticky; top: 0; background: var(--panel-solid); z-index: 2;
+  }
+  .cat-tab {
+    flex: 1; border: 1px solid var(--border); background: var(--chip-bg); color: var(--sub);
+    border-radius: 9px; padding: 6px 4px; font-size: 12px; font-weight: 700;
+    cursor: pointer; text-align: center; white-space: nowrap;
+    transition: transform 0.18s var(--ease-spring), background 0.22s var(--ease-ios), color 0.2s ease;
+  }
+  .cat-tab:active { transform: scale(0.94); }
+  .cat-tab.active {
+    background: var(--accent); color: #fff; border-color: transparent;
+  }
+  .suggest-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 9px; border-radius: 10px; cursor: pointer; gap: 8px;
+    transition: background 0.16s ease, transform 0.18s var(--ease-spring);
+  }
+  .suggest-item:hover { background: var(--chip-bg); }
+  .suggest-item:active { background: var(--chip-bg); transform: scale(0.985); }
+  .suggest-left { min-width: 0; flex: 1; }
+  .suggest-name { font-size: 13.5px; font-weight: 600; }
+  .suggest-en { font-size: 11px; color: var(--sub); margin-left: 5px; font-weight: 400; }
+  .suggest-sub { font-size: 11px; color: var(--sub); margin-top: 2px; }
+  .poi-tag {
+    display: inline-flex; align-items: center; padding: 1px 5px; border-radius: 4px;
+    font-size: 10px; font-weight: 700; margin-right: 5px; vertical-align: 1px;
+  }
+  .poi-tag.t985 { background: rgba(227, 0, 43, 0.12); color: #e3002b; }
+  .poi-tag.t211 { background: rgba(37, 99, 235, 0.12); color: #2563eb; }
+  .poi-tag.tair { background: rgba(14, 165, 233, 0.14); color: #0284c7; }
+  .poi-tag.ttrain { background: rgba(22, 163, 74, 0.13); color: #15803d; }
+  .poi-tag.tspot { background: rgba(234, 88, 12, 0.13); color: #ea580c; }
+  .suggest-lines { display: flex; gap: 3px; flex-wrap: wrap; justify-content: flex-end; flex-shrink: 0; }
+  .mini-badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 19px; height: 17px; padding: 0 5px; border-radius: 5px;
+    color: #fff; font-size: 10px; font-weight: 700; line-height: 1;
+  }
+  .line-panel {
+    padding: 0 10px; max-height: 0; overflow: hidden; opacity: 0;
+    transform: translateY(-8px) scale(0.985); pointer-events: none;
+    border-width: 0; box-shadow: none; touch-action: pan-y;
+    transform-origin: top center;
+    transition: max-height 0.34s var(--ease-ios), opacity 0.24s var(--ease-ios), transform 0.32s var(--ease-ios), padding 0.28s var(--ease-ios);
+  }
+  .line-panel.show {
+    padding: 10px; max-height: 44vh; overflow-y: auto; opacity: 1;
+    transform: translateY(0) scale(1); pointer-events: auto;
+    border-width: 1px; box-shadow: var(--shadow);
+  }
+  .line-panel-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 8px; font-size: 12px; color: var(--sub);
+  }
+  .line-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+  .line-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 5px 10px; border-radius: 999px; border: 1.5px solid var(--border);
+    background: var(--panel-solid); color: var(--text);
+    font-size: 12px; font-weight: 600; cursor: pointer;
+    transition: transform 0.2s var(--ease-spring), opacity 0.22s var(--ease-ios), background 0.22s var(--ease-ios), color 0.18s ease;
+  }
+  .line-chip:active { transform: scale(0.91); }
+  .line-chip .swatch { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; transition: background 0.2s ease; }
+  .line-chip.selected { color: #fff; border-color: transparent; }
+  .line-chip.selected .swatch { background: #fff !important; }
+  .line-chip.dimmed { opacity: 0.42; }
+  .map-controls {
+    position: fixed; right: 10px;
+    bottom: max(20px, calc(env(safe-area-inset-bottom) + 14px));
+    z-index: 24; display: flex; flex-direction: column; gap: 8px;
+    transition: bottom 0.36s var(--ease-ios);
+  }
+  body.has-sheet .map-controls { bottom: 248px; }
+  body.has-sheet.sheet-collapsed .map-controls { bottom: 92px; }
+  .ctrl-btn {
+    width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--border);
+    background: var(--panel); color: var(--text); box-shadow: var(--shadow);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0;
+    transition: transform 0.2s var(--ease-spring), background 0.2s ease, color 0.2s ease;
+  }
+  .ctrl-btn:active { transform: scale(0.88); }
+  .ctrl-btn.active { background: var(--accent); color: #fff; border-color: transparent; }
+  .ctrl-btn svg {
+    width: 18px; height: 18px; stroke: currentColor; fill: none;
+    stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+  }
+  .station-callout {
+    position: fixed; left: 0; top: 0;
+    transform: translate(-50%, calc(-100% - 8px)) scale(0.84);
+    opacity: 0; pointer-events: none;
+    z-index: 36; display: flex; flex-direction: column; gap: 6px;
+    padding: 8px 10px; border-radius: 13px;
+    background: var(--panel); border: 1px solid var(--border);
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.20);
+    min-width: 164px; max-width: 240px;
+    transform-origin: bottom center;
+    transition: opacity 0.2s var(--ease-ios), transform 0.28s var(--ease-spring);
+  }
+  .station-callout.show {
+    opacity: 1; pointer-events: auto;
+    transform: translate(-50%, calc(-100% - 13px)) scale(1);
+  }
+  .station-callout::after {
+    content: ""; position: absolute; left: 50%; bottom: -6px;
+    width: 10px; height: 10px; background: var(--panel-solid);
+    border-right: 1px solid var(--border); border-bottom: 1px solid var(--border);
+    transform: translateX(-50%) rotate(45deg);
+  }
+  .sc-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .sc-name { font-size: 13.5px; font-weight: 700; white-space: nowrap; }
+  .sc-dots { display: flex; gap: 3px; align-items: center; }
+  .sc-actions { display: flex; gap: 6px; }
+  .sc-btn {
+    flex: 1; height: 28px; border-radius: 8px; border: none;
+    font-size: 12px; font-weight: 600; color: #fff; cursor: pointer; padding: 0 7px; white-space: nowrap;
+    transition: transform 0.18s var(--ease-spring), opacity 0.15s ease;
+  }
+  .sc-btn.start { background: var(--green); }
+  .sc-btn.end { background: var(--accent); }
+  .sc-btn.time { background: #2563eb; }
+  .sc-btn:active { opacity: 0.85; transform: scale(0.94); }
+  .time-panel {
+    padding: 0 12px; max-height: 0; overflow: hidden; opacity: 0;
+    transform: translateY(-8px) scale(0.985); pointer-events: none;
+    border-width: 0; box-shadow: none;
+    transform-origin: top center;
+    transition: max-height 0.34s var(--ease-ios), opacity 0.24s var(--ease-ios), transform 0.32s var(--ease-ios), padding 0.28s var(--ease-ios);
+  }
+  .time-panel.show {
+    padding: 10px 12px; max-height: 220px; opacity: 1;
+    transform: translateY(0) scale(1); pointer-events: auto;
+    border-width: 1px; box-shadow: var(--shadow);
+  }
+  .tp-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px;
+  }
+  .tp-clock {
+    font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em; color: var(--text);
+  }
+  .tp-stat {
+    font-size: 11.5px; font-weight: 600; color: var(--green);
+    background: rgba(22, 163, 74, 0.11); padding: 2px 8px; border-radius: 999px;
+  }
+  .tp-stat.low { color: var(--orange); background: rgba(234, 88, 12, 0.12); }
+  .tp-stat.zero { color: var(--sub); background: var(--chip-bg); }
+  .tp-slider-row {
+    display: flex; align-items: center; gap: 8px; margin: 4px 0 8px;
+  }
+  .tp-step-btn {
+    width: 28px; height: 28px; border-radius: 9px; flex-shrink: 0;
+    border: 1px solid var(--border); background: var(--chip-bg); color: var(--text);
+    font-size: 16px; font-weight: 700; line-height: 1;
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; padding: 0;
+    transition: transform 0.18s var(--ease-spring), background 0.15s ease;
+  }
+  .tp-step-btn:active { transform: scale(0.88); background: var(--accent); color: #fff; border-color: transparent; }
+  .tp-slider {
+    flex: 1; min-width: 0; accent-color: var(--accent); height: 6px; cursor: pointer;
+    margin: 0; touch-action: pan-x;
+  }
+  .tp-presets {
+    display: flex; gap: 5px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+    touch-action: pan-x;
+  }
+  .tp-presets::-webkit-scrollbar { display: none; }
+  .tp-chip {
+    flex-shrink: 0; border: 1px solid var(--border); background: var(--chip-bg); color: var(--text);
+    border-radius: 8px; padding: 4px 8px; font-size: 11.5px; font-weight: 600;
+    cursor: pointer; font-variant-numeric: tabular-nums;
+    transition: transform 0.18s var(--ease-spring), background 0.18s ease, color 0.18s ease;
+  }
+  .tp-chip:active { transform: scale(0.92); }
+  .tp-chip.active { background: var(--accent); color: #fff; border-color: transparent; }
+  .tt-sheet {
+    position: fixed; left: 0; right: 0; bottom: 0; max-width: 560px; margin: 0 auto;
+    z-index: 34; background: var(--panel);
+    border-top: 1px solid var(--border); border-left: 1px solid var(--border); border-right: 1px solid var(--border);
+    border-radius: 20px 20px 0 0; box-shadow: 0 -8px 32px rgba(15, 23, 42, 0.18);
+    backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    padding: 6px 14px max(14px, env(safe-area-inset-bottom));
+    display: flex; flex-direction: column; max-height: 54vh;
+    transform: translateY(110%); opacity: 0; pointer-events: none;
+    will-change: transform, opacity;
+    transition: transform 0.42s var(--ease-ios), opacity 0.28s var(--ease-ios);
+  }
+  .tt-sheet.show { transform: translateY(0); opacity: 1; pointer-events: auto; }
+  .tt-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .tt-title { font-size: 15px; font-weight: 800; }
+  .tt-time-badge {
+    font-size: 11.5px; font-weight: 700; color: var(--sub); font-variant-numeric: tabular-nums;
+    background: var(--chip-bg); padding: 3px 8px; border-radius: 999px;
+  }
+  .tt-body {
+    overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y;
+    padding: 8px 0 2px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .tt-line-card {
+    background: var(--panel-solid); border: 1px solid var(--border);
+    border-radius: 13px; padding: 9px 11px; display: flex; flex-direction: column; gap: 6px;
+  }
+  .tt-line-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+  }
+  .tt-iv-row {
+    display: flex; gap: 5px; flex-wrap: wrap; font-size: 10.5px; color: var(--sub);
+  }
+  .tt-iv-pill {
+    padding: 2px 6px; border-radius: 6px; background: var(--chip-bg);
+  }
+  .tt-iv-pill.now {
+    background: rgba(37, 99, 235, 0.12); color: #2563eb; font-weight: 700;
+  }
+  .tt-dir-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 12.5px; padding-top: 4px; border-top: 1px dashed var(--border);
+  }
+  .tt-dir-name { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tt-dir-times { display: flex; align-items: center; gap: 6px; flex-shrink: 0; font-variant-numeric: tabular-nums; font-size: 12px; color: var(--sub); }
+  .st-pill {
+    font-size: 10px; font-weight: 700; padding: 1.5px 6px; border-radius: 999px; white-space: nowrap;
+  }
+  .st-pill.open { background: rgba(22, 163, 74, 0.13); color: var(--green); }
+  .st-pill.soon { background: rgba(234, 88, 12, 0.14); color: var(--orange); }
+  .st-pill.closed { background: rgba(100, 116, 139, 0.14); color: var(--sub); }
+  .st-pill.missed { background: rgba(227, 0, 43, 0.13); color: var(--accent); }
+  .leg-time-row {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 5px;
+    margin-top: 3px; font-size: 11px; color: var(--sub); font-variant-numeric: tabular-nums;
+  }
+  .route-sheet {
+    position: fixed; left: 0; right: 0; bottom: 0; max-width: 560px; margin: 0 auto;
+    z-index: 32; background: var(--panel);
+    border-top: 1px solid var(--border); border-left: 1px solid var(--border); border-right: 1px solid var(--border);
+    border-radius: 20px 20px 0 0; box-shadow: 0 -8px 32px rgba(15, 23, 42, 0.16);
+    backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    padding: 6px 12px max(12px, env(safe-area-inset-bottom));
+    display: flex; flex-direction: column; max-height: 49vh;
+    transform: translateY(110%); opacity: 0; pointer-events: none;
+    will-change: transform, opacity;
+    transition: transform 0.42s var(--ease-ios), opacity 0.28s var(--ease-ios);
+  }
+  .route-sheet.show {
+    transform: translateY(0); opacity: 1; pointer-events: auto;
+  }
+  .sheet-grabber {
+    width: 36px; height: 4px; border-radius: 99px;
+    background: rgba(100, 116, 139, 0.34);
+    margin: 0 auto 6px; flex-shrink: 0;
+  }
+  .sheet-handle-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding-bottom: 6px; cursor: pointer; gap: 6px;
+  }
+  .sheet-title { font-size: 12.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sheet-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+  .route-tabs-wrap {
+    position: relative; display: flex; align-items: center; flex-shrink: 0;
+  }
+  .route-tabs {
+    display: flex; gap: 8px; overflow-x: auto; width: 100%;
+    padding: 2px 28px 8px 2px; scrollbar-width: none;
+    -webkit-overflow-scrolling: touch; touch-action: pan-x;
+    scroll-snap-type: x proximity; scroll-behavior: smooth;
+    cursor: grab;
+  }
+  .route-tabs:active { cursor: grabbing; }
+  .route-tabs::-webkit-scrollbar { display: none; }
+  .tabs-nav-btn {
+    position: absolute; top: 50%; transform: translateY(calc(-50% - 3px)) scale(0.85);
+    width: 24px; height: 34px; border-radius: 9px;
+    border: 1px solid var(--border); background: var(--panel-solid);
+    color: var(--text); box-shadow: 0 3px 10px rgba(15, 23, 42, 0.16);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; font-weight: 700; cursor: pointer; z-index: 4; padding: 0;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.2s var(--ease-ios), transform 0.22s var(--ease-spring);
+  }
+  .tabs-nav-btn.show { opacity: 1; pointer-events: auto; transform: translateY(calc(-50% - 3px)) scale(1); }
+  .tabs-nav-btn:active { transform: translateY(calc(-50% - 3px)) scale(0.88); }
+  .tabs-nav-btn.left { left: 0; }
+  .tabs-nav-btn.right { right: 0; }
+  .route-tab {
+    flex-shrink: 0; display: flex; align-items: center; gap: 6px;
+    padding: 6px 10px 6px 7px; border-radius: 12px; border: 1.5px solid var(--border);
+    background: var(--panel-solid); cursor: pointer; color: var(--text);
+    scroll-snap-align: start;
+    transition: transform 0.22s var(--ease-spring), opacity 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+  }
+  .route-tab:active { transform: scale(0.95); }
+  .route-tab.unchecked { opacity: 0.44; }
+  .route-tab.active { border-color: var(--accent); background: rgba(227, 0, 42, 0.08); opacity: 1; }
+  .tab-check {
+    width: 18px; height: 18px; border-radius: 5px;
+    border: 1.6px solid var(--sub); background: transparent;
+    display: inline-flex; align-items: center; justify-content: center;
+    flex-shrink: 0; color: #fff; font-size: 11px; font-weight: 800;
+    cursor: pointer; padding: 0; margin-right: 1px;
+    transition: transform 0.2s var(--ease-spring), background 0.18s ease, border-color 0.18s ease;
+  }
+  .tab-check:active { transform: scale(0.82); }
+  .tab-check.on { border-color: transparent; }
+  .num-circle {
+    width: 20px; height: 20px; border-radius: 50%; color: #fff;
+    font-size: 11.5px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .tab-meta { display: flex; flex-direction: column; line-height: 1.25; }
+  .tab-stops { font-size: 12.5px; font-weight: 700; }
+  .tab-sub { font-size: 10.5px; color: var(--sub); }
+  .route-detail {
+    overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y;
+    padding: 4px 2px; display: flex; flex-direction: column; gap: 8px;
+    max-height: 32vh; opacity: 1;
+    transition: max-height 0.34s var(--ease-ios), opacity 0.24s var(--ease-ios), padding 0.28s var(--ease-ios);
+  }
+  body.sheet-collapsed .route-detail {
+    max-height: 0; opacity: 0; padding: 0 2px; overflow: hidden;
+  }
+  .leg-item { display: flex; gap: 10px; align-items: stretch; }
+  .leg-rail { width: 14px; display: flex; flex-direction: column; align-items: center; flex-shrink: 0; }
+  .leg-node { width: 10px; height: 10px; border-radius: 50%; border: 2.5px solid #888; background: var(--panel-solid); flex-shrink: 0; }
+  .leg-bar { width: 4px; flex: 1; min-height: 24px; border-radius: 2px; margin: 2px 0; }
+  .leg-body { flex: 1; min-width: 0; padding-bottom: 4px; }
+  .leg-head { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; font-size: 13px; font-weight: 700; }
+  .leg-dir { font-size: 11.5px; color: var(--sub); margin-top: 2px; }
+  .leg-dir strong { color: var(--text); font-weight: 600; }
+  .transfer-banner {
+    display: flex; align-items: center; gap: 6px; padding: 5px 9px;
+    border-radius: 8px; background: rgba(234, 88, 12, 0.11);
+    color: var(--orange); font-size: 12px; font-weight: 600;
+  }
+  .maglev-warn {
+    display: inline-block; font-size: 10px; padding: 1px 5px; border-radius: 4px;
+    background: rgba(234, 88, 12, 0.14); color: var(--orange); font-weight: 600;
+  }
+</style>
+</head>
+<body>
+  <div class="splash-cover" id="splashCover">
+    <svg class="splash-bg-svg" viewBox="0 0 420 840" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <g fill="none" stroke-width="4" stroke-linecap="round">
+        <path d="M-30 165 L130 165 Q165 165 190 190 L315 315 Q340 340 340 375 L340 860" stroke="#ff3b5c"/>
+        <path d="M-20 430 L175 430 Q208 430 232 406 L450 188" stroke="#7dd11c"/>
+        <path d="M88 -20 L88 490 Q88 530 118 560 L395 837" stroke="#0ea5e9"/>
+        <path d="M445 535 L252 535 Q218 535 194 559 L-20 773" stroke="#facc15"/>
+        <path d="M275 -20 L275 215 Q275 252 245 282 L82 445 Q52 475 52 515 L52 860" stroke="#fb923c"/>
+      </g>
+      <g fill="#ffffff" stroke="#0f172a" stroke-width="2.2">
+        <circle cx="190" cy="190" r="6"/>
+        <circle cx="218" cy="420" r="7"/>
+        <circle cx="88" cy="430" r="6"/>
+        <circle cx="275" cy="252" r="6"/>
+        <circle cx="340" cy="535" r="7"/>
+      </g>
+    </svg>
+    <div class="splash-center">
+      <div class="splash-emblem">
+        <span class="splash-logo-txt">SubSh</span>
+        <div class="splash-emblem-bars">
+          <span style="background:#ffe042"></span>
+          <span style="background:#86e048"></span>
+          <span style="background:#38ccff"></span>
+        </div>
+      </div>
+      <h1 class="splash-title">上海地铁</h1>
+      <p class="splash-subtitle">即刻出发</p>
+    </div>
+    <div class="splash-bottom">
+      <button class="splash-enter-btn" id="btnEnterApp" type="button">
+        <span>进入</span>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+      </button>
+    </div>
+  </div>
+  <canvas id="stage"></canvas>
+  <button class="top-mini-pill" id="btnExpandTop" type="button" aria-label="展开搜索与筛选">
+    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <span id="miniPillText">搜索 / 选线</span>
+  </button>
+  <div class="top-dock">
+    <div class="card route-bar">
+      <div class="route-inputs-row">
+        <div class="inputs-col">
+          <div class="input-wrap">
+            <span class="dot start"></span>
+            <input id="inpStart" type="text" placeholder="起点" autocomplete="off">
+            <button class="clear-x" id="clrStart" aria-label="清空起点">×</button>
+          </div>
+          <div class="input-wrap">
+            <span class="dot end"></span>
+            <input id="inpEnd" type="text" placeholder="终点" autocomplete="off">
+            <button class="clear-x" id="clrEnd" aria-label="清空终点">×</button>
+          </div>
+        </div>
+        <div class="side-actions">
+          <button class="icon-sq" id="btnSwap" title="互换起终点" aria-label="互换起终点">
+            <svg viewBox="0 0 24 24"><path d="M7 16V4m0 0L3 8m4-4l4 4M17 8v12m0 0l4-4m-4 4l-4-4"/></svg>
+          </button>
+          <button class="icon-sq primary" id="btnGo" title="规划路线" aria-label="规划路线">查</button>
+        </div>
+      </div>
+      <div class="toolbar-row">
+        <div style="display:flex;gap:5px;align-items:center;">
+          <button class="pill-btn" id="btnLines">筛选线路</button>
+          <button class="pill-btn" id="btnTime">时刻</button>
+          <button class="pill-btn ghost" id="btnClearAll" style="display:none;">全图</button>
+        </div>
+        <div class="status-mini" id="statusMini"></div>
+        <button class="pill-btn ghost" id="btnCollapseTop" type="button" style="padding:4px 9px;" aria-label="收起顶部面板">收起</button>
+      </div>
+    </div>
+    <div class="card suggest-box" id="suggestBox"></div>
+    <div class="card time-panel" id="timePanel">
+      <div class="tp-head">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="tp-clock" id="tpClock">--:--</span>
+          <span class="tp-stat" id="tpStat"></span>
+        </div>
+        <div style="display:flex;gap:5px;align-items:center;">
+          <button class="pill-btn ghost" id="btnDayType" type="button" style="padding:3px 8px;font-size:11px;">工作日</button>
+          <button class="pill-btn ghost" id="btnTimeNow" type="button" style="padding:3px 8px;font-size:11px;">此刻</button>
+          <button class="pill-btn ghost" id="btnTimeOff" type="button" style="padding:3px 8px;font-size:11px;">关闭</button>
+        </div>
+      </div>
+      <div class="tp-slider-row">
+        <button class="tp-step-btn" id="btnMinMinus" type="button" aria-label="减1分钟">−</button>
+        <input class="tp-slider" id="tpSlider" type="range" min="300" max="1500" step="1" value="510">
+        <button class="tp-step-btn" id="btnMinPlus" type="button" aria-label="加1分钟">+</button>
+      </div>
+      <div class="tp-presets" id="tpPresets">
+        <button class="tp-chip" type="button" data-m="360">06:00</button>
+        <button class="tp-chip" type="button" data-m="510">08:30</button>
+        <button class="tp-chip" type="button" data-m="840">14:00</button>
+        <button class="tp-chip" type="button" data-m="1110">18:30</button>
+        <button class="tp-chip" type="button" data-m="1350">22:30</button>
+        <button class="tp-chip" type="button" data-m="1395">23:15</button>
+        <button class="tp-chip" type="button" data-m="1440">00:00</button>
+      </div>
+    </div>
+    <div class="card line-panel" id="linePanel">
+      <div class="line-panel-head">
+        <span>选择线路</span>
+        <button class="pill-btn ghost" id="btnClearLines" style="padding:2px 8px;font-size:11.5px;">清空</button>
+      </div>
+      <div class="line-grid" id="lineGrid"></div>
+    </div>
+  </div>
+  <div class="map-controls">
+    <button class="ctrl-btn" id="btnIn" title="放大" aria-label="放大">
+      <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    </button>
+    <button class="ctrl-btn" id="btnOut" title="缩小" aria-label="缩小">
+      <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    </button>
+    <button class="ctrl-btn" id="btnReset" title="复位全图" aria-label="复位全图">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+    </button>
+    <button class="ctrl-btn" id="btnDark" title="夜间护眼" aria-label="夜间护眼">
+      <svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+    </button>
+  </div>
+  <div class="station-callout" id="stationPop">
+    <div class="sc-top">
+      <span class="sc-name" id="spName"></span>
+      <div class="sc-dots" id="spLines"></div>
+    </div>
+    <div class="sc-actions">
+      <button class="sc-btn start" id="spSetStart">起点</button>
+      <button class="sc-btn end" id="spSetEnd">终点</button>
+      <button class="sc-btn time" id="spShowTime">时刻</button>
+    </div>
+  </div>
+  <div class="tt-sheet" id="ttSheet">
+    <div class="sheet-grabber" id="ttGrabber"></div>
+    <div class="tt-head">
+      <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+        <span class="tt-title" id="ttStationName"></span>
+        <span class="tt-time-badge" id="ttTimeBadge"></span>
+      </div>
+      <button class="pill-btn ghost" id="ttClose" type="button" style="padding:3px 9px;font-size:11.5px;">关闭</button>
+    </div>
+    <div class="tt-body" id="ttBody"></div>
+  </div>
+  <div class="route-sheet" id="routeSheet">
+    <div class="sheet-grabber" id="sheetGrabber"></div>
+    <div class="sheet-handle-row" id="sheetToggle">
+      <div class="sheet-title" id="sheetTitle">规划方案（按站数升序）</div>
+      <div class="sheet-actions">
+        <button class="pill-btn ghost" id="btnSelectAllRoutes" style="padding:3px 9px;font-size:11px;">全选</button>
+        <button class="pill-btn ghost" id="btnSheetFold" style="padding:3px 9px;font-size:11px;">收起</button>
+      </div>
+    </div>
+    <div class="route-tabs-wrap">
+      <button class="tabs-nav-btn left" id="tabsLeft" aria-label="向左滑">‹</button>
+      <div class="route-tabs" id="routeTabs"></div>
+      <button class="tabs-nav-btn right" id="tabsRight" aria-label="向右滑">›</button>
+    </div>
+    <div class="route-detail" id="routeDetail"></div>
+  </div>
+<script src="metro_map.js"></script>
+<script>
+(function() {
+  "use strict";
+  const DATA = window.__RMP_DATA__;
+  const BBOX = DATA.bbox;
+  const MAP_W = BBOX[2] - BBOX[0];
+  const MAP_H = BBOX[3] - BBOX[1];
+  const GROUPS = DATA.groups;
+  const BRANCHES = DATA.branches;
+  const OP_STATIONS = DATA.opStations;
+  const RMP_EDGES = DATA.rmpEdges;
+  const RMP_STATIONS = DATA.rmpStations;
+  const RMP_BADGES = DATA.rmpBadges;
+  const RMP_TEXTS = DATA.rmpTexts;
+  const RMP_FACILITIES = DATA.rmpFacilities || [];
+  const TIMETABLES = DATA.timetables || {};
+  let timeFilterActive = false;
+  let customMins = null;
+  let isWeekendMode = (new Date().getDay() === 0 || new Date().getDay() === 6);
+  function getNowServiceMins() {
+    const d = new Date();
+    let m = d.getHours() * 60 + d.getMinutes();
+    if (m < 240) m += 1440;
+    return m;
+  }
+  function getQueryMins() {
+    return customMins !== null ? customMins : getNowServiceMins();
+  }
+  function fmtMins(m) {
+    const norm = ((m % 1440) + 1440) % 1440;
+    const h = Math.floor(norm / 60), mm = norm % 60;
+    return (m >= 1440 ? "次日 " : "") + String(h).padStart(2, "0") + ":" + String(mm).padStart(2, "0");
+  }
+  function fmtMinsShort(m) {
+    const norm = ((m % 1440) + 1440) % 1440;
+    return String(Math.floor(norm / 60)).padStart(2, "0") + ":" + String(norm % 60).padStart(2, "0");
+  }
+  function parseServiceMin(hhmm, isLast) {
+    if (!hhmm || !hhmm.includes(":")) return null;
+    const [hs, ms] = hhmm.split(":");
+    let m = parseInt(hs, 10) * 60 + parseInt(ms, 10);
+    if (isNaN(m)) return null;
+    if (isLast && m < 240) m += 1440;
+    return m;
+  }
+  function getDirStatus(ft, lt, qm) {
+    const f = parseServiceMin(ft, false);
+    const l = parseServiceMin(lt, true);
+    if (f === null || l === null) return "open";
+    if (qm < f || qm > l) return "closed";
+    if (l - qm <= 20) return "soon";
+    return "open";
+  }
+  function getHeadwaySlot(qm) {
+    if (isWeekendMode) return "w";
+    const norm = qm % 1440;
+    if ((norm >= 420 && norm <= 570) || (norm >= 1020 && norm <= 1170)) return "p";
+    return "n";
+  }
+  function getHeadwayLabel(gid, qm) {
+    const g = groupById.get(gid);
+    const iv = (g && g.iv) || { p: "3-5分", n: "6-8分", w: "5-7分" };
+    const slot = getHeadwaySlot(qm);
+    const tag = slot === "p" ? "高峰" : (slot === "w" ? "双休" : "平峰");
+    return `${tag} 约${iv[slot]}/班`;
+  }
+  function isStationOpenAt(stName, qm) {
+    const rows = TIMETABLES[stName];
+    if (!rows || rows.length === 0) return qm >= 330 && qm <= 1380;
+    return rows.some(r => getDirStatus(r[2], r[3], qm) !== "closed");
+  }
+  function isLineOpenAt(gid, qm) {
+    for (let i = 0; i < OP_STATIONS.length; i++) {
+      const s = OP_STATIONS[i];
+      if (!s.gids.includes(gid)) continue;
+      const rows = TIMETABLES[s.n];
+      if (rows && rows.some(r => r[0] === gid && getDirStatus(r[2], r[3], qm) !== "closed")) return true;
+    }
+    return false;
+  }
+  function lookupLegTimetable(stName, gid, branch, dir) {
+    const rows = (TIMETABLES[stName] || []).filter(r => r[0] === gid);
+    if (rows.length === 0) return null;
+    if (rows.length === 1) return rows[0];
+    const n = branch.st.length;
+    const term = dir > 0 ? branch.st[n - 1] : branch.st[0];
+    const exact = rows.find(r => r[1] === term);
+    if (exact) return exact;
+    const nextSt = branch.st[Math.max(0, Math.min(n - 1, (branch._stIdx.get(stName) || 0) + dir))];
+    const byNext = rows.find(r => r[1] === nextSt);
+    if (byNext) return byNext;
+    return rows.slice().sort((a, b) => (parseServiceMin(b[3], true) || 0) - (parseServiceMin(a[3], true) || 0))[0];
+  }
+  const POI_CATEGORIES = [
+    {
+      id: "hubs",
+      label: "火车站/机场",
+      items: [
+        { name: "上海虹桥站", station: "虹桥火车站", tag: "高铁", cls: "ttrain", kw: "hqhcz hongqiao gaotie" },
+        { name: "上海站（上海火车站）", station: "上海火车站", tag: "火车", cls: "ttrain", kw: "shhcz shanghaizhan" },
+        { name: "上海南站", station: "上海南站", tag: "火车", cls: "ttrain", kw: "shnz nanzhan" },
+        { name: "上海西站", station: "上海西站", tag: "火车", cls: "ttrain", kw: "shxz xizhan" },
+        { name: "上海松江站", station: "上海松江站", tag: "高铁", cls: "ttrain", kw: "shsjz songjiangnan" },
+        { name: "浦东国际机场 T1/T2", station: "浦东1号2号航站楼", tag: "机场", cls: "tair", kw: "pdjc pudong pvg jichang" },
+        { name: "虹桥国际机场 T1", station: "虹桥1号航站楼", tag: "机场", cls: "tair", kw: "hqjc t1 sha jichang" },
+        { name: "虹桥国际机场 T2", station: "虹桥2号航站楼", tag: "机场", cls: "tair", kw: "hqjc t2 sha jichang" }
+      ]
+    },
+    {
+      id: "univ",
+      label: "985/211高校",
+      items: [
+        { name: "复旦大学（邯郸校区）", station: "复旦大学", tag: "985", cls: "t985", kw: "fudan fddx" },
+        { name: "复旦大学（江湾校区）", station: "江湾体育场", tag: "985", cls: "t985", kw: "fudan jiangwan" },
+        { name: "复旦大学（张江校区）", station: "张江高科", tag: "985", cls: "t985", kw: "fudan zhangjiang" },
+        { name: "上海交通大学（徐汇校区）", station: "交通大学", tag: "985", cls: "t985", kw: "jiaoda sjtu jtdx" },
+        { name: "上海交通大学（闵行校区）", station: "东川路", tag: "985", cls: "t985", kw: "jiaoda sjtu minhang" },
+        { name: "同济大学（四平路校区）", station: "同济大学", tag: "985", cls: "t985", kw: "tongji tjdx" },
+        { name: "华东师范大学（普陀校区）", station: "金沙江路", tag: "985", cls: "t985", kw: "huashida ecnu hsd" },
+        { name: "华东师范大学（闵行校区）", station: "紫竹高新区", tag: "985", cls: "t985", kw: "huashida ecnu minhang" },
+        { name: "华东理工大学（徐汇校区）", station: "华东理工大学", tag: "211", cls: "t211", kw: "huali ecust hdlg" },
+        { name: "东华大学（延安路校区）", station: "延安西路", tag: "211", cls: "t211", kw: "donghua dhu dhdx" },
+        { name: "东华大学（松江校区）", station: "松江大学城", tag: "211", cls: "t211", kw: "donghua songjiang" },
+        { name: "上海财经大学", station: "上海财经大学", tag: "211", cls: "t211", kw: "shangcai sufe shcj" },
+        { name: "上海外国语大学（虹口校区）", station: "赤峰路", tag: "211", cls: "t211", kw: "shangwai sisu shwgy" },
+        { name: "上海外国语大学（松江校区）", station: "松江大学城", tag: "211", cls: "t211", kw: "shangwai sisu songjiang" },
+        { name: "上海大学（宝山校区）", station: "上海大学", tag: "211", cls: "t211", kw: "shangda shu shdx" },
+        { name: "海军军医大学（长海路）", station: "翔殷路", tag: "211", cls: "t211", kw: "haijun junyi ermu hjjydx" }
+      ]
+    },
+    {
+      id: "spots",
+      label: "上海景点",
+      items: [
+        { name: "外滩 / 南京路步行街", station: "南京东路", tag: "景点", cls: "tspot", kw: "waitan bund nanjinglu" },
+        { name: "陆家嘴 / 东方明珠 / 上海中心", station: "陆家嘴", tag: "景点", cls: "tspot", kw: "lujiazui dongfangmingzhu" },
+        { name: "豫园 / 城隍庙", station: "豫园", tag: "景点", cls: "tspot", kw: "yuyuan chenghuangmiao" },
+        { name: "上海迪士尼度假区", station: "迪士尼", tag: "景点", cls: "tspot", kw: "disney dishini dsn" },
+        { name: "人民广场 / 上海博物馆", station: "人民广场", tag: "景点", cls: "tspot", kw: "rmgc shangbo bowuguan" },
+        { name: "中共一大会址 / 新天地", station: "一大会址·新天地", tag: "景点", cls: "tspot", kw: "xintiandi yida xtd" },
+        { name: "静安寺", station: "静安寺", tag: "景点", cls: "tspot", kw: "jingansi jas" },
+        { name: "武康路 / 武康大楼", station: "交通大学", tag: "景点", cls: "tspot", kw: "wukanglu wukangdalou" },
+        { name: "田子坊", station: "打浦桥", tag: "景点", cls: "tspot", kw: "tianzifang tzf" },
+        { name: "徐家汇商圈 / 天主堂", station: "徐家汇", tag: "景点", cls: "tspot", kw: "xujiahui xjh" },
+        { name: "中华艺术宫（世博园）", station: "中华艺术宫", tag: "景点", cls: "tspot", kw: "shibo zhonghuayishugong" },
+        { name: "上海科技馆", station: "上海科技馆", tag: "景点", cls: "tspot", kw: "kejiguan kjg" },
+        { name: "上海自然博物馆", station: "自然博物馆", tag: "景点", cls: "tspot", kw: "ziranbowuguan zrbwg" },
+        { name: "世纪公园", station: "世纪公园", tag: "景点", cls: "tspot", kw: "shijigongyuan sjgy" },
+        { name: "朱家角古镇", station: "朱家角", tag: "景点", cls: "tspot", kw: "zhujiajiao zjj" },
+        { name: "滴水湖", station: "滴水湖", tag: "景点", cls: "tspot", kw: "dishuihu dsh" },
+        { name: "上海野生动物园", station: "野生动物园", tag: "景点", cls: "tspot", kw: "yeshengdongwuyuan ysdwy" },
+        { name: "上海海昌海洋公园", station: "临港大道", tag: "景点", cls: "tspot", kw: "haichang haiyanggongyuan" },
+        { name: "七宝老街", station: "七宝", tag: "景点", cls: "tspot", kw: "qibao laojie" },
+        { name: "上海动物园", station: "上海动物园", tag: "景点", cls: "tspot", kw: "dongwuyuan dwy" },
+        { name: "龙华寺 / 龙华烈士陵园", station: "龙华", tag: "景点", cls: "tspot", kw: "longhuasi lh" },
+        { name: "顾村公园（樱花）", station: "顾村公园", tag: "景点", cls: "tspot", kw: "gucun yinghua" },
+        { name: "共青森林公园", station: "嫩江路", tag: "景点", cls: "tspot", kw: "gongqing senlin" },
+        { name: "国家会展中心", station: "国家会展中心", tag: "景点", cls: "tspot", kw: "huizhan siliye" }
+      ]
+    }
+  ];
+  const ALL_POIS = POI_CATEGORIES.flatMap(c => c.items);
+  let activePoiTab = "hubs";
+  const ROUTE_BADGE_COLORS = ["#e3002b", "#2563eb", "#059669", "#9333ea"];
+  const RIVER_EDGES = RMP_EDGES.filter(e => e.kind === "river");
+  const RAIL_EDGES = RMP_EDGES.filter(e => e.kind !== "river").sort((a, b) => a.z - b.z);
+  const ROTATE_CONST = {
+    0:   { dx: 0,   dy: -16,  anchor: "center", namesPos: 1, lh: 6.67,  pol: -1 },
+    45:  { dx: 2,   dy: -15,  anchor: "left",   namesPos: 1, lh: 6.67,  pol: -1 },
+    90:  { dx: 11,  dy: 0,    anchor: "left",   namesPos: 0, lh: 0,     pol: 0  },
+    135: { dx: 5,   dy: 20,   anchor: "left",   namesPos: 0, lh: 12.67, pol: 1  },
+    180: { dx: 0,   dy: 21,   anchor: "center", namesPos: 0, lh: 12.67, pol: 1  },
+    225: { dx: -5,  dy: 20,   anchor: "right",  namesPos: 0, lh: 12.67, pol: 1  },
+    270: { dx: -11, dy: 0,    anchor: "right",  namesPos: 0, lh: 0,     pol: 0  },
+    315: { dx: -2,  dy: -15,  anchor: "right",  namesPos: 1, lh: 6.67,  pol: -1 }
+  };
+  const groupById = new Map();
+  GROUPS.forEach(g => groupById.set(g.id, g));
+  const stationByName = new Map();
+  OP_STATIONS.forEach(s => {
+    const pyClean = (s.py || "").toLowerCase();
+    const capitals = (s.py || "").match(/[A-Z]/g);
+    s._initials = capitals ? capitals.join("").toLowerCase() : "";
+    s._py = pyClean.replace(/\s+/g, "");
+    s._en = (s.en || "").toLowerCase();
+    stationByName.set(s.n, s);
+  });
+  const clickableNodes = [];
+  RMP_STATIONS.forEach(rs => {
+    if (rs.op && rs.opName && stationByName.has(rs.opName)) {
+      clickableNodes.push({ rs, op: stationByName.get(rs.opName) });
+    }
+  });
+  const stationBranches = new Map();
+  BRANCHES.forEach((b, bIdx) => {
+    b._stIdx = new Map();
+    b.st.forEach((sn, stIdx) => {
+      b._stIdx.set(sn, stIdx);
+      if (!stationBranches.has(sn)) stationBranches.set(sn, []);
+      stationBranches.get(sn).push({ bIdx, stIdx });
+    });
+  });
+  function getDirectionText(branch, fromIdx, dir) {
+    const n = branch.st.length;
+    if (branch.loop) {
+      const ringName = dir > 0 ? "外圈（顺时针）" : "内圈（逆时针）";
+      const next1 = branch.st[(fromIdx + dir + n) % n];
+      const next2 = branch.st[(fromIdx + dir * 2 + n) % n];
+      return `${ringName} · 往 ${next1}/${next2} 方向`;
+    }
+    const terminus = dir > 0 ? branch.st[n - 1] : branch.st[0];
+    return `往 ${terminus} 方向`;
+  }
+  function findRoutes(startName, endName, maxRoutes = 4) {
+    if (!stationByName.has(startName) || !stationByName.has(endName) || startName === endName) return [];
+    const heap = [];
+    function push(item) {
+      heap.push(item);
+      let i = heap.length - 1;
+      while (i > 0) {
+        const p = (i - 1) >> 1;
+        if (heap[p].cost <= heap[i].cost) break;
+        const tmp = heap[p]; heap[p] = heap[i]; heap[i] = tmp; i = p;
+      }
+    }
+    function pop() {
+      const top = heap[0], last = heap.pop();
+      if (heap.length > 0) {
+        heap[0] = last; let i = 0, len = heap.length;
+        while (true) {
+          let l = i * 2 + 1, r = l + 1, best = i;
+          if (l < len && heap[l].cost < heap[best].cost) best = l;
+          if (r < len && heap[r].cost < heap[best].cost) best = r;
+          if (best === i) break;
+          const tmp = heap[i]; heap[i] = heap[best]; heap[best] = tmp; i = best;
+        }
+      }
+      return top;
+    }
+    const K_STATE = 8, visitCounts = new Map();
+    for (const { bIdx, stIdx } of (stationBranches.get(startName) || [])) {
+      push({
+        cost: 0, stops: 0, transfers: 0, st: startName, bIdx, stIdx, dir: 0,
+        usedGids: new Set([BRANCHES[bIdx].gid]), visitedSt: new Set([startName]),
+        prev: null, edgeSeg: null, isTransfer: false
+      });
+    }
+    const rawSolutions = [], seenLineSig = new Set();
+    let bestNormalStops = Infinity, maglevCount = 0, expanded = 0;
+    const MAX_EXPAND = 18000;
+    function isRedundantTransfer(route) {
+      for (let i = 0; i < route.legs.length - 1; i++) {
+        const a = route.legs[i], b = route.legs[i + 1];
+        const brA = BRANCHES[a.bIdx], brB = BRANCHES[b.bIdx];
+        if (brB._stIdx.has(a.from)) {
+          const i1 = brB._stIdx.get(a.from), i2 = brB._stIdx.get(b.to), n = brB.st.length;
+          const d = brB.loop ? Math.min((i2 - i1 + n) % n, (i1 - i2 + n) % n) : Math.abs(i2 - i1);
+          if (d <= a.stops + b.stops) return true;
+        }
+        if (brA._stIdx.has(b.to)) {
+          const i1 = brA._stIdx.get(a.from), i2 = brA._stIdx.get(b.to), n = brA.st.length;
+          const d = brA.loop ? Math.min((i2 - i1 + n) % n, (i1 - i2 + n) % n) : Math.abs(i2 - i1);
+          if (d <= a.stops + b.stops) return true;
+        }
+      }
+      return false;
+    }
+    while (heap.length > 0 && expanded < MAX_EXPAND) {
+      const cur = pop(); expanded++;
+      if (rawSolutions.length >= 12 && bestNormalStops < Infinity) break;
+      if (bestNormalStops < Infinity && cur.stops > bestNormalStops + 10) continue;
+      if (cur.st === endName) {
+        const route = reconstructRoute(cur);
+        if (!route || isRedundantTransfer(route)) continue;
+        if (route.hasMaglev) { if (maglevCount >= 1) continue; maglevCount++; }
+        else if (route.totalStops < bestNormalStops) bestNormalStops = route.totalStops;
+        const sig = route.legs.map(l => l.gid).join("->");
+        if (!seenLineSig.has(sig)) { seenLineSig.add(sig); rawSolutions.push(route); }
+        continue;
+      }
+      const skey = cur.st + "@" + cur.bIdx;
+      const vc = (visitCounts.get(skey) || 0) + 1;
+      if (vc > K_STATE) continue;
+      visitCounts.set(skey, vc);
+      const branch = BRANCHES[cur.bIdx], n = branch.st.length;
+      const neighbors = [];
+      if (cur.stIdx + 1 < n) neighbors.push({ nextIdx: cur.stIdx + 1, dir: 1, segIdx: cur.stIdx, rev: false });
+      else if (branch.loop) neighbors.push({ nextIdx: 0, dir: 1, segIdx: n - 1, rev: false });
+      if (cur.stIdx - 1 >= 0) neighbors.push({ nextIdx: cur.stIdx - 1, dir: -1, segIdx: cur.stIdx - 1, rev: true });
+      else if (branch.loop) neighbors.push({ nextIdx: n - 1, dir: -1, segIdx: n - 1, rev: true });
+      for (const nb of neighbors) {
+        const nextName = branch.st[nb.nextIdx];
+        if (cur.visitedSt.has(nextName)) continue;
+        if (cur.dir !== 0 && cur.dir !== nb.dir) continue;
+        const nextVisited = new Set(cur.visitedSt); nextVisited.add(nextName);
+        push({
+          cost: cur.cost + 10, stops: cur.stops + 1, transfers: cur.transfers,
+          st: nextName, bIdx: cur.bIdx, stIdx: nb.nextIdx, dir: nb.dir,
+          usedGids: cur.usedGids, visitedSt: nextVisited,
+          prev: cur, edgeSeg: { bIdx: cur.bIdx, segIdx: nb.segIdx, rev: nb.rev }, isTransfer: false
+        });
+      }
+      if (cur.stops > 0 && cur.transfers < 3 && !cur.isTransfer) {
+        for (const cand of (stationBranches.get(cur.st) || [])) {
+          if (cand.bIdx === cur.bIdx) continue;
+          const nextBranch = BRANCHES[cand.bIdx];
+          const sameGid = nextBranch.gid === branch.gid;
+          if (!sameGid && cur.usedGids.has(nextBranch.gid)) continue;
+          if (sameGid) {
+            const nbNames = [];
+            if (cand.stIdx > 0) nbNames.push(nextBranch.st[cand.stIdx - 1]);
+            if (cand.stIdx + 1 < nextBranch.st.length) nbNames.push(nextBranch.st[cand.stIdx + 1]);
+            if (!nbNames.some(nn => !branch._stIdx.has(nn))) continue;
+          }
+          const nextUsed = new Set(cur.usedGids); nextUsed.add(nextBranch.gid);
+          push({
+            cost: cur.cost + (nextBranch.name.includes("磁浮") ? 28 : 26),
+            stops: cur.stops, transfers: cur.transfers + 1,
+            st: cur.st, bIdx: cand.bIdx, stIdx: cand.stIdx, dir: 0,
+            usedGids: nextUsed, visitedSt: cur.visitedSt,
+            prev: cur, edgeSeg: null, isTransfer: true
+          });
+        }
+      }
+    }
+    if (rawSolutions.length === 0) return [];
+    const refStops = bestNormalStops < Infinity ? bestNormalStops : Math.min(...rawSolutions.map(r => r.totalStops));
+    const valid = rawSolutions.filter(r => r.hasMaglev || r.totalStops <= refStops + 8);
+    valid.sort((a, b) => (a.totalStops - b.totalStops) || (a.transfers - b.transfers));
+    const top = valid.slice(0, maxRoutes);
+    top.forEach((r, idx) => { r.rank = idx + 1; r.badgeColor = ROUTE_BADGE_COLORS[idx % ROUTE_BADGE_COLORS.length]; });
+    return top;
+  }
+  function reconstructRoute(endNode) {
+    const nodes = [];
+    let cur = endNode;
+    while (cur) { nodes.push(cur); cur = cur.prev; }
+    nodes.reverse();
+    const legs = []; let curLeg = null;
+    for (let i = 1; i < nodes.length; i++) {
+      const step = nodes[i], prev = nodes[i - 1];
+      if (step.isTransfer) { if (curLeg) { legs.push(curLeg); curLeg = null; } continue; }
+      const b = BRANCHES[step.bIdx];
+      if (!curLeg) {
+        curLeg = {
+          bIdx: step.bIdx, gid: b.gid, lineName: b.name, color: b.color,
+          from: prev.st, to: step.st, fromIdx: prev.stIdx, dir: step.dir,
+          direction: getDirectionText(b, prev.stIdx, step.dir),
+          stations: [prev.st, step.st], segs: [step.edgeSeg], stops: 1,
+          isMaglev: b.name.includes("磁浮")
+        };
+      } else {
+        curLeg.to = step.st; curLeg.stations.push(step.st);
+        curLeg.segs.push(step.edgeSeg); curLeg.stops += 1;
+      }
+    }
+    if (curLeg) legs.push(curLeg);
+    if (legs.length === 0) return null;
+    const polyPts = [], segKeys = new Set(), gids = new Set(), transfers = [], edgeIds = new Set();
+    legs.forEach((leg, li) => {
+      gids.add(leg.gid);
+      if (li > 0) transfers.push(leg.from);
+      leg.poly = [];
+      leg.segs.forEach(sg => {
+        segKeys.add(`${sg.bIdx}:${sg.segIdx}`);
+        const b = BRANCHES[sg.bIdx];
+        (b.seids[sg.segIdx] || []).forEach(eid => edgeIds.add(eid));
+        const pts = b.segs[sg.segIdx];
+        const ordered = sg.rev ? [...pts].reverse() : pts;
+        ordered.forEach(p => {
+          if (leg.poly.length === 0 || leg.poly[leg.poly.length - 1][0] !== p[0] || leg.poly[leg.poly.length - 1][1] !== p[1]) leg.poly.push(p);
+          if (polyPts.length === 0 || polyPts[polyPts.length - 1][0] !== p[0] || polyPts[polyPts.length - 1][1] !== p[1]) polyPts.push(p);
+        });
+      });
+    });
+    return {
+      legs, totalStops: legs.reduce((s, l) => s + l.stops, 0),
+      transfers: Math.max(0, legs.length - 1), transferStations: transfers,
+      gids, segKeys, edgeIds, polyPts, hasMaglev: legs.some(l => l.isMaglev)
+    };
+  }
+  function assignBadgePositions(routes) {
+    const segCount = new Map();
+    routes.forEach(r => r.segKeys.forEach(k => segCount.set(k, (segCount.get(k) || 0) + 1)));
+    const placed = [];
+    const st0 = stationByName.get(startStation), st1 = stationByName.get(endStation);
+    if (st0) placed.push([st0.x, st0.y]);
+    if (st1) placed.push([st1.x, st1.y]);
+    routes.forEach(r => {
+      const uniquePts = [], allPts = [];
+      r.legs.forEach(leg => {
+        leg.segs.forEach(sg => {
+          const key = `${sg.bIdx}:${sg.segIdx}`;
+          const pts = BRANCHES[sg.bIdx].segs[sg.segIdx];
+          const mid = pts[Math.floor(pts.length / 2)];
+          allPts.push(mid);
+          if (segCount.get(key) === 1) uniquePts.push(mid);
+        });
+      });
+      const pool = uniquePts.length > 0 ? uniquePts : allPts;
+      let bestPt = pool[Math.floor(pool.length / 2)] || r.polyPts[Math.floor(r.polyPts.length / 2)];
+      if (placed.length > 0 && pool.length > 1) {
+        let bestScore = -1;
+        pool.forEach((pt, idx) => {
+          const minD = Math.min(...placed.map(p => Math.hypot(p[0] - pt[0], p[1] - pt[1])));
+          const centerBonus = 1 - Math.abs(idx / (pool.length - 1) - 0.5) * 0.25;
+          const sc = minD * centerBonus;
+          if (sc > bestScore) { bestScore = sc; bestPt = pt; }
+        });
+      }
+      r.badgeWorldPos = bestPt;
+      placed.push(bestPt);
+    });
+  }
+  const canvas = document.getElementById("stage");
+  const ctx = canvas.getContext("2d", { alpha: false });
+  let vw = window.innerWidth, vh = window.innerHeight;
+  let dpr = Math.min(window.devicePixelRatio || 1, 3);
+  let scale = 0.25, minScale = 0.12, maxScale = 3.2;
+  let ox = 0, oy = 0;
+  let anim = null, inertia = null, zoomInertia = null;
+  let needsRender = false;
+  let renderedBadges = [];
+  let dimBlend = 0;
+  let routeRevealT0 = 0;
+  let tapPulseT0 = 0;
+  let lastFrameT = performance.now();
+  const selectedGids = new Set();
+  let startStation = "", endStation = "";
+  let activeRoutes = [], selectedRouteIdx = 0;
+  const checkedRoutes = new Set();
+  let tappedNode = null;
+  function w2sX(wx) { return (wx - BBOX[0]) * scale + ox; }
+  function w2sY(wy) { return (wy - BBOX[1]) * scale + oy; }
+  function s2wX(sx) { return (sx - ox) / scale + BBOX[0]; }
+  function s2wY(sy) { return (sy - oy) / scale + BBOX[1]; }
+  function computeMinScale() {
+    return Math.min((vw - 16) / MAP_W, (vh - 115) / MAP_H);
+  }
+  function getBounds(s) {
+    const mapW = MAP_W * s, mapH = MAP_H * s;
+    const padX = Math.min(vw * 0.22, 95), padY = Math.min(vh * 0.22, 110);
+    const minOx = mapW <= vw ? (vw - mapW) * 0.5 : (vw - mapW - padX);
+    const maxOx = mapW <= vw ? (vw - mapW) * 0.5 : padX;
+    const minOy = mapH <= vh ? (vh - mapH) * 0.5 : (vh - mapH - padY);
+    const maxOy = mapH <= vh ? (vh - mapH) * 0.5 : padY;
+    return { minOx, maxOx, minOy, maxOy };
+  }
+  function clampView(allowRubber = false) {
+    minScale = computeMinScale();
+    if (!allowRubber) {
+      if (scale < minScale) scale = minScale;
+      if (scale > maxScale) scale = maxScale;
+      const b = getBounds(scale);
+      ox = Math.min(b.maxOx, Math.max(b.minOx, ox));
+      oy = Math.min(b.maxOy, Math.max(b.minOy, oy));
+    } else {
+      if (scale < minScale * 0.72) scale = minScale * 0.72;
+      if (scale > maxScale * 1.25) scale = maxScale * 1.25;
+    }
+  }
+  function springBackIfNeeded() {
+    minScale = computeMinScale();
+    const targetS = Math.min(maxScale, Math.max(minScale, scale));
+    let targetOx = ox, targetOy = oy;
+    if (targetS !== scale) {
+      const cx = s2wX(vw * 0.5), cy = s2wY(vh * 0.5);
+      targetOx = vw * 0.5 - (cx - BBOX[0]) * targetS;
+      targetOy = vh * 0.5 - (cy - BBOX[1]) * targetS;
+    }
+    const b = getBounds(targetS);
+    targetOx = Math.min(b.maxOx, Math.max(b.minOx, targetOx));
+    targetOy = Math.min(b.maxOy, Math.max(b.minOy, targetOy));
+    if (Math.abs(targetS - scale) > 0.001 || Math.abs(targetOx - ox) > 1 || Math.abs(targetOy - oy) > 1) {
+      startAnim(targetS, targetOx, targetOy, 380);
+      return true;
+    }
+    return false;
+  }
+  function startAnim(s1, ox1, oy1, dur = 340) {
+    inertia = null;
+    zoomInertia = null;
+    anim = { s0: scale, ox0: ox, oy0: oy, s1, ox1, oy1, t0: performance.now(), dur };
+    scheduleRender();
+  }
+  function resetView(animate = true) {
+    const ts = computeMinScale();
+    const tx = (vw - MAP_W * ts) * 0.5;
+    const ty = (vh - MAP_H * ts) * 0.5 + 30;
+    if (animate) startAnim(ts, tx, ty, 300);
+    else { anim = null; inertia = null; scale = ts; ox = tx; oy = ty; scheduleRender(); }
+  }
+  function fitPoints(pts, animate = true) {
+    if (!pts || pts.length === 0) return;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    pts.forEach(([x, y]) => { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; });
+    const topSafe = document.body.classList.contains("top-collapsed") ? 58 : 152;
+    const botSafe = activeRoutes.length > 0 ? Math.min(vh * 0.44, 250) : 50;
+    const availW = Math.max(150, vw - 70), availH = Math.max(150, vh - topSafe - botSafe);
+    const bw = Math.max(220, x1 - x0), bh = Math.max(220, y1 - y0);
+    const ts = Math.min(2.6, Math.max(computeMinScale(), Math.min(availW / bw, availH / bh) * 0.84));
+    const cx = (x0 + x1) * 0.5, cy = (y0 + y1) * 0.5;
+    const tx = vw * 0.5 - (cx - BBOX[0]) * ts;
+    const ty = topSafe + availH * 0.5 - (cy - BBOX[1]) * ts;
+    if (animate) startAnim(ts, tx, ty, 360);
+    else { scale = ts; ox = tx; oy = ty; clampView(); scheduleRender(); }
+  }
+  function zoomAt(sx, sy, factor, animate = false) {
+    const baseS = anim ? anim.s1 : scale;
+    const baseOx = anim ? anim.ox1 : ox;
+    const baseOy = anim ? anim.oy1 : oy;
+    const ts = Math.min(maxScale, Math.max(computeMinScale(), baseS * factor));
+    const wx = (sx - baseOx) / baseS + BBOX[0];
+    const wy = (sy - baseOy) / baseS + BBOX[1];
+    const tx = sx - (wx - BBOX[0]) * ts, ty = sy - (wy - BBOX[1]) * ts;
+    const b = getBounds(ts);
+    const clampedTx = Math.min(b.maxOx, Math.max(b.minOx, tx));
+    const clampedTy = Math.min(b.maxOy, Math.max(b.minOy, ty));
+    if (animate) startAnim(ts, clampedTx, clampedTy, 260);
+    else { anim = null; zoomInertia = null; scale = ts; ox = clampedTx; oy = clampedTy; clampView(); scheduleRender(); }
+  }
+  function handleSmartDoubleTap(sx, sy) {
+    const base = computeMinScale();
+    const tier1 = Math.min(maxScale, Math.max(base * 2.8, 0.72));
+    const tier2 = Math.min(maxScale, Math.max(base * 5.6, 1.48));
+    if (scale < tier1 * 0.86) {
+      zoomAt(sx, sy, tier1 / scale, true);
+    } else if (scale < tier2 * 0.86) {
+      zoomAt(sx, sy, tier2 / scale, true);
+    } else {
+      resetView(true);
+    }
+  }
+  function smoothAlpha(val, edge0, edge1) {
+    if (val <= edge0) return 0;
+    if (val >= edge1) return 1;
+    const t = (val - edge0) / (edge1 - edge0);
+    return t * t * (3 - 2 * t);
+  }
+  function traceGeom(g) {
+    ctx.beginPath();
+    ctx.moveTo(g.p1[0], g.p1[1]);
+    if (g.q) {
+      ctx.lineTo(g.qa[0], g.qa[1]);
+      ctx.quadraticCurveTo(g.qm[0], g.qm[1], g.qb[0], g.qb[1]);
+      ctx.lineTo(g.p2[0], g.p2[1]);
+    } else {
+      ctx.lineTo(g.pm[0], g.pm[1]);
+      ctx.lineTo(g.p2[0], g.p2[1]);
+    }
+  }
+  function drawRmpEdge(e, dimmed, isDark) {
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    if (e.kind === "river") {
+      traceGeom(e.g);
+      ctx.strokeStyle = isDark ? (dimmed ? "#192634" : "#1c334a") : (dimmed ? "#e6f3fb" : "#B9E3F9");
+      ctx.lineWidth = e.w;
+      ctx.stroke();
+      ctx.restore();
+      return;
+    }
+    const dimCol = isDark ? "#3b4252" : "#cbd5e1";
+    if (dimmed) {
+      ctx.globalAlpha = isDark ? 0.34 : 0.42;
+      traceGeom(e.g);
+      ctx.strokeStyle = dimCol;
+      ctx.lineWidth = e.w * 0.86;
+      ctx.stroke();
+      ctx.restore();
+      return;
+    }
+    if (e.kind === "subrwy") {
+      traceGeom(e.g);
+      ctx.strokeStyle = "#889FA0";
+      ctx.lineWidth = 5.4;
+      ctx.stroke();
+      traceGeom(e.g);
+      ctx.strokeStyle = isDark ? "#111418" : "#ffffff";
+      ctx.lineWidth = 2.6;
+      ctx.setLineDash([7, 7]);
+      ctx.stroke();
+    } else if (e.kind === "railway") {
+      traceGeom(e.g);
+      ctx.strokeStyle = isDark ? "#94a3b8" : "#333333";
+      ctx.lineWidth = 4.2;
+      ctx.stroke();
+      traceGeom(e.g);
+      ctx.strokeStyle = isDark ? "#111418" : "#ffffff";
+      ctx.lineWidth = 2.0;
+      ctx.setLineDash([8, 8]);
+      ctx.stroke();
+    } else if (e.kind === "maglev") {
+      traceGeom(e.g);
+      ctx.strokeStyle = e.c || "#008B9A";
+      ctx.lineWidth = 5.4;
+      ctx.stroke();
+      traceGeom(e.g);
+      ctx.strokeStyle = e.c2 || "#F5A74E";
+      ctx.lineWidth = 2.2;
+      ctx.setLineDash([6, 6]);
+      ctx.stroke();
+    } else {
+      traceGeom(e.g);
+      ctx.strokeStyle = e.c;
+      ctx.lineWidth = e.w;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function drawMultilineText(lines, x, y, fontSize, lineHeight, grow, baseOffset, fill, halo, align) {
+    if (!lines || lines.length === 0) return;
+    ctx.textAlign = align;
+    ctx.textBaseline = "alphabetic";
+    ctx.lineJoin = "round";
+    for (let i = 0; i < lines.length; i++) {
+      const txt = lines[i];
+      if (!txt) continue;
+      let ly;
+      if (grow === "up") {
+        ly = y - baseOffset - (lines.length - 1 - i) * lineHeight;
+      } else {
+        ly = y + baseOffset + fontSize * 0.85 + i * lineHeight;
+      }
+      ctx.lineWidth = Math.max(2.2, fontSize * 0.24);
+      ctx.strokeStyle = halo;
+      ctx.strokeText(txt, x, ly);
+      ctx.fillStyle = fill;
+      ctx.fillText(txt, x, ly);
+    }
+  }
+  function drawRmpStation(rs, dimmed, textAlpha, enAlpha, isDark) {
+    const dimCol = isDark ? "#475569" : "#cbd5e1";
+    const textCol = dimmed ? (isDark ? "#475569" : "#b6c2cf") : (isDark ? "#f1f5f9" : "#111827");
+    const enCol = dimmed ? (isDark ? "#334155" : "#cbd5e1") : (isDark ? "#94a3b8" : "#475569");
+    const haloCol = isDark ? "rgba(17,20,24,0.92)" : "rgba(255,255,255,0.94)";
+    const baseAlpha = dimmed ? (isDark ? 0.36 : 0.44) : 1.0;
+    ctx.save();
+    ctx.translate(rs.x, rs.y);
+    ctx.globalAlpha = baseAlpha;
+    if (rs.t === "shmetro-basic-2020") {
+      ctx.save();
+      ctx.rotate((rs.rot * Math.PI) / 180);
+      ctx.fillStyle = dimmed ? dimCol : (rs.c || "#555");
+      ctx.fillRect(-2, -7.83, 4, 7.83);
+      ctx.restore();
+      if (textAlpha > 0.02 && rs.zh) {
+        const rotKey = Math.round(((rs.rot % 360) + 360) % 360 / 45) * 45 % 360;
+        const rc = ROTATE_CONST[rotKey] || ROTATE_CONST[0];
+        const zhLines = rs.zh.split("\n");
+        const enLines = rs.en ? rs.en.split("\n") : [];
+        let tx = rc.dx, ty = rc.dy, anc = rc.anchor;
+        if (rc.pol !== 0) {
+          const refLines = rc.namesPos === 0 ? zhLines : enLines;
+          ty = rc.dy + Math.max(0, refLines.length - 1) * rc.lh * rc.pol;
+        }
+        if (rs.pno) {
+          tx = rs.pno.x; ty = rs.pno.y;
+          anc = rs.pno.anchor === "start" ? "left" : (rs.pno.anchor === "end" ? "right" : "center");
+        }
+        ctx.globalAlpha = baseAlpha * textAlpha;
+        ctx.font = `600 12.2px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif`;
+        drawMultilineText(zhLines, tx, ty, 12.2, 12.67, "up", 1.2, textCol, haloCol, anc);
+        if (enLines.length && enAlpha > 0.02) {
+          ctx.globalAlpha = baseAlpha * textAlpha * enAlpha;
+          ctx.font = `500 6.5px -apple-system, "Segoe UI", sans-serif`;
+          drawMultilineText(enLines, tx, ty, 6.5, 6.8, "down", 1.2, enCol, haloCol, anc);
+        }
+      }
+    } else if (rs.t === "shmetro-int") {
+      ctx.save();
+      ctx.rotate((rs.rot * Math.PI) / 180);
+      const w = rs.w || 13, h = rs.h || 10;
+      ctx.beginPath();
+      ctx.roundRect(-w / 2, -h / 2, w, h, h / 2);
+      ctx.fillStyle = isDark ? "#181c22" : "#ffffff";
+      ctx.fill();
+      ctx.lineWidth = 1.45;
+      ctx.strokeStyle = dimmed ? dimCol : (isDark ? "#e2e8f0" : "#393332");
+      ctx.stroke();
+      ctx.restore();
+      if (textAlpha > 0.02 && rs.zh) {
+        const w = rs.w || 13, h = rs.h || 10;
+        const rot = rs.rot || 0;
+        const iconW = (rot === 0 || rot === 180) ? w : ((rot === 90 || rot === 270) ? h : w * Math.SQRT1_2);
+        const iconH = (rot === 0 || rot === 180) ? h : ((rot === 90 || rot === 270) ? w : w * Math.SQRT1_2);
+        const zhLines = rs.zh.split("\n");
+        const enLines = rs.en ? rs.en.split("\n") : [];
+        let tx, ty, anc;
+        if (rs.pno) {
+          tx = rs.pno.x; ty = rs.pno.y;
+          anc = rs.pno.anchor === "start" ? "left" : (rs.pno.anchor === "end" ? "right" : "center");
+        } else {
+          const oxCode = rs.ox || "middle";
+          const oyCode = rs.oy || "top";
+          const dxBase = oxCode === "left" ? -6.5 : (oxCode === "right" ? 6.5 : 0);
+          tx = (Math.abs(dxBase) + iconW / 2) * Math.sign(dxBase);
+          anc = oxCode === "left" ? "right" : (oxCode === "right" ? "left" : "center");
+          if (oyCode === "top") {
+            const dyBase = enLines.length * 6.8 + 4.5;
+            ty = -(dyBase + iconH / 2);
+          } else if (oyCode === "bottom") {
+            const dyBase = zhLines.length * 12.6 + 1.5;
+            ty = dyBase + iconH / 2;
+          } else {
+            ty = 0;
+          }
+        }
+        ctx.globalAlpha = baseAlpha * textAlpha;
+        ctx.font = `700 12.6px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif`;
+        drawMultilineText(zhLines, tx, ty, 12.6, 12.8, "up", 1.2, textCol, haloCol, anc);
+        if (enLines.length && enAlpha > 0.02) {
+          ctx.globalAlpha = baseAlpha * textAlpha * enAlpha;
+          ctx.font = `500 6.6px -apple-system, "Segoe UI", sans-serif`;
+          drawMultilineText(enLines, tx, ty, 6.6, 6.9, "down", 1.2, enCol, haloCol, anc);
+        }
+      }
+    } else if (rs.t === "shanghai-sub-rwy") {
+      ctx.beginPath();
+      ctx.arc(0, 0, 5.2, 0, Math.PI * 2);
+      ctx.fillStyle = isDark ? "#181c22" : "#ffffff";
+      ctx.fill();
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = dimmed ? dimCol : "#64748b";
+      ctx.stroke();
+      if (textAlpha > 0.02 && rs.zh) {
+        const zhLines = rs.zh.split("\n");
+        const enLines = rs.en ? rs.en.split("\n") : [];
+        ctx.globalAlpha = baseAlpha * textAlpha;
+        ctx.font = `600 12px -apple-system, "PingFang SC", sans-serif`;
+        drawMultilineText(zhLines, 0, -14, 12, 12.4, "up", 1, textCol, haloCol, "center");
+        if (enLines.length && enAlpha > 0.02) {
+          ctx.globalAlpha = baseAlpha * textAlpha * enAlpha;
+          ctx.font = `500 6.5px -apple-system, sans-serif`;
+          drawMultilineText(enLines, 0, -14, 6.5, 6.8, "down", 1, enCol, haloCol, "center");
+        }
+      }
+    }
+    ctx.restore();
+  }
+  function drawRmpFacility(f, dimmed, isDark) {
+    ctx.save();
+    ctx.translate(f.x, f.y);
+    if (dimmed) ctx.globalAlpha = 0.22;
+    const col = dimmed ? (isDark ? "#475569" : "#94a3b8") : (isDark ? "#cbd5e1" : "#334155");
+    ctx.fillStyle = col;
+    ctx.strokeStyle = col;
+    if (f.ft.includes("airport")) {
+      ctx.beginPath();
+      ctx.moveTo(0, -8); ctx.lineTo(2, -2); ctx.lineTo(8, 1); ctx.lineTo(8, 3);
+      ctx.lineTo(2, 1.5); ctx.lineTo(2, 6); ctx.lineTo(4.5, 7.5); ctx.lineTo(4.5, 9);
+      ctx.lineTo(0, 7.8); ctx.lineTo(-4.5, 9); ctx.lineTo(-4.5, 7.5);
+      ctx.lineTo(-2, 6); ctx.lineTo(-2, 1.5); ctx.lineTo(-8, 3); ctx.lineTo(-8, 1);
+      ctx.lineTo(-2, -2); ctx.closePath(); ctx.fill();
+    } else if (f.ft.includes("railway")) {
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.roundRect(-6.5, -7.5, 13, 13, 3); ctx.stroke();
+      ctx.fillRect(-4.5, -5, 9, 4.5);
+      ctx.beginPath(); ctx.arc(-3, 2.5, 1.2, 0, Math.PI * 2); ctx.arc(3, 2.5, 1.2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-4, 5.5); ctx.lineTo(-6, 8.5); ctx.moveTo(4, 5.5); ctx.lineTo(6, 8.5); ctx.stroke();
+    } else if (f.ft.includes("maglev")) {
+      ctx.fillStyle = dimmed ? col : "#008B9A";
+      ctx.beginPath(); ctx.roundRect(-8, -6, 16, 12, 3); ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.font = `700 7.5px -apple-system, sans-serif`;
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("磁浮", 0, 0.5);
+    }
+    ctx.restore();
+  }
+  function drawRmpBadge(b, dimmed, isDark) {
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    if (dimmed) ctx.globalAlpha = 0.22;
+    if (b.kind === "num") {
+      const boxW = b.num.length > 1 ? 22 : 18;
+      const boxH = 20;
+      ctx.fillStyle = dimmed ? (isDark ? "#475569" : "#cbd5e1") : b.c;
+      ctx.beginPath();
+      ctx.roundRect(-boxW / 2, -boxH / 2, boxW, boxH, 3);
+      ctx.fill();
+      ctx.fillStyle = b.fg || "#ffffff";
+      ctx.font = `800 13px -apple-system, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(b.num, 0, 0.8);
+      ctx.fillStyle = dimmed ? (isDark ? "#475569" : "#cbd5e1") : (isDark ? "#e2e8f0" : "#1e293b");
+      ctx.font = `600 10px -apple-system, "PingFang SC", sans-serif`;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "alphabetic";
+      ctx.fillText("号线", boxW / 2 + 3, 1);
+      ctx.font = `500 6.2px -apple-system, sans-serif`;
+      ctx.fillText("Line " + b.num, boxW / 2 + 3, 9);
+    } else {
+      const w = Math.max(36, (b.zh || "").length * 11 + 8);
+      ctx.fillStyle = dimmed ? (isDark ? "#475569" : "#cbd5e1") : b.c;
+      ctx.beginPath();
+      ctx.roundRect(-w / 2, -10, w, 20, 3);
+      ctx.fill();
+      ctx.fillStyle = b.fg || "#ffffff";
+      ctx.font = `700 10px -apple-system, "PingFang SC", sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(b.zh || "", 0, 0.5);
+    }
+    ctx.restore();
+  }
+  function drawRoutePolylineWorld(pts, width, color, alpha, dash, progress = 1) {
+    if (!pts || pts.length < 2 || progress <= 0.001) return;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    if (dash) ctx.setLineDash(dash);
+    ctx.beginPath();
+    if (progress >= 0.999) {
+      ctx.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+    } else {
+      let totalLen = 0;
+      const lens = [];
+      for (let i = 0; i < pts.length - 1; i++) {
+        const l = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]);
+        lens.push(l); totalLen += l;
+      }
+      let remain = totalLen * progress;
+      ctx.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 0; i < lens.length; i++) {
+        if (remain >= lens[i]) {
+          ctx.lineTo(pts[i + 1][0], pts[i + 1][1]);
+          remain -= lens[i];
+        } else if (lens[i] > 0) {
+          const f = remain / lens[i];
+          ctx.lineTo(pts[i][0] + (pts[i + 1][0] - pts[i][0]) * f, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * f);
+          break;
+        }
+      }
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+  function drawArrowHeadsScreen(pts, alpha, widthPx, flowPhase = 0) {
+    if (!pts || pts.length < 2) return;
+    const spacing = 74 * dpr;
+    let acc = (flowPhase * spacing) % spacing;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = Math.max(1.5 * dpr, widthPx * 0.26);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    for (let i = 0; i < pts.length - 1; i++) {
+      const ax = w2sX(pts[i][0]) * dpr, ay = w2sY(pts[i][1]) * dpr;
+      const bx = w2sX(pts[i + 1][0]) * dpr, by = w2sY(pts[i + 1][1]) * dpr;
+      const segLen = Math.hypot(bx - ax, by - ay);
+      if (segLen < 1) continue;
+      const ux = (bx - ax) / segLen, uy = (by - ay) / segLen;
+      let d = acc;
+      while (d < segLen) {
+        const px = ax + ux * d, py = ay + uy * d;
+        const sz = Math.max(2.6 * dpr, widthPx * 0.34);
+        ctx.beginPath();
+        ctx.moveTo(px - ux * sz - uy * sz * 0.72, py - uy * sz + ux * sz * 0.72);
+        ctx.lineTo(px + ux * sz * 0.42, py + uy * sz * 0.42);
+        ctx.lineTo(px - ux * sz + uy * sz * 0.72, py - uy * sz - ux * sz * 0.72);
+        ctx.stroke();
+        d += spacing;
+      }
+      acc = d - segLen;
+    }
+    ctx.restore();
+  }
+  function drawPrecisionPin(wx, wy, label, color, stationLabel, occupiedBoxes, isDark, popScale = 1) {
+    const sx = w2sX(wx) * dpr, sy = w2sY(wy) * dpr;
+    ctx.save();
+    ctx.translate(sx, sy);
+    if (popScale !== 1) ctx.scale(popScale, popScale);
+    const dotR = 4.6 * dpr;
+    ctx.beginPath(); ctx.arc(0, 0, dotR + 2.0 * dpr, 0, Math.PI * 2);
+    ctx.fillStyle = "#ffffff"; ctx.fill();
+    ctx.beginPath(); ctx.arc(0, 0, dotR, 0, Math.PI * 2);
+    ctx.fillStyle = color; ctx.fill();
+    ctx.beginPath(); ctx.arc(0, 0, 1.9 * dpr, 0, Math.PI * 2);
+    ctx.fillStyle = "#ffffff"; ctx.fill();
+    const tipY = -dotR - 2.0 * dpr;
+    const headR = 8.4 * dpr;
+    const headY = tipY - headR - 5.2 * dpr;
+    ctx.shadowColor = "rgba(15, 23, 42, 0.30)";
+    ctx.shadowBlur = 5 * dpr;
+    ctx.shadowOffsetY = 2 * dpr;
+    ctx.beginPath();
+    ctx.moveTo(0, tipY);
+    ctx.quadraticCurveTo(-headR * 0.92, tipY - 4.8 * dpr, -headR, headY);
+    ctx.arc(0, headY, headR, Math.PI, 0, false);
+    ctx.quadraticCurveTo(headR * 0.92, tipY - 4.8 * dpr, 0, tipY);
+    ctx.closePath();
+    ctx.fillStyle = color; ctx.fill();
+    ctx.shadowColor = "transparent";
+    ctx.lineWidth = 1.5 * dpr; ctx.strokeStyle = "#ffffff"; ctx.stroke();
+    ctx.fillStyle = "#ffffff";
+    ctx.font = `800 ${Math.round(9.2 * dpr)}px -apple-system, sans-serif`;
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(label, 0, headY + 0.4 * dpr);
+    if (stationLabel) {
+      ctx.font = `700 ${Math.round(11 * dpr)}px -apple-system, "PingFang SC", sans-serif`;
+      ctx.textBaseline = "bottom";
+      ctx.lineWidth = 3.2 * dpr;
+      ctx.strokeStyle = isDark ? "rgba(17,20,24,0.95)" : "rgba(255,255,255,0.96)";
+      ctx.lineJoin = "round";
+      ctx.strokeText(stationLabel, 0, headY - headR - 2.5 * dpr);
+      ctx.fillStyle = color === "#ea580c" ? "#ea580c" : (isDark ? "#f8fafc" : "#0f172a");
+      ctx.fillText(stationLabel, 0, headY - headR - 2.5 * dpr);
+    }
+    ctx.restore();
+    if (occupiedBoxes) {
+      occupiedBoxes.push([(sx / dpr) - 22, (sy + headY - headR) / dpr - 16, (sx / dpr) + 22, (sy / dpr) + 10]);
+    }
+  }
+  function updateCalloutPosition() {
+    if (!tappedNode) return;
+    const sx = w2sX(tappedNode.rs.x);
+    const sy = w2sY(tappedNode.rs.y);
+    stationPop.style.left = Math.max(88, Math.min(vw - 88, sx)) + "px";
+    stationPop.style.top = Math.max(150, Math.min(vh - 20, sy)) + "px";
+  }
+  function render(now) {
+    let keepLoop = false;
+    const frameDt = Math.min(40, Math.max(4, now - lastFrameT));
+    lastFrameT = now;
+    if (anim) {
+      const p = Math.min(1, (now - anim.t0) / anim.dur);
+      const e = 1 - Math.pow(1 - p, 4);
+      scale = anim.s0 + (anim.s1 - anim.s0) * e;
+      ox = anim.ox0 + (anim.ox1 - anim.ox0) * e;
+      oy = anim.oy0 + (anim.oy1 - anim.oy0) * e;
+      if (p < 1) keepLoop = true; else anim = null;
+    } else if (zoomInertia) {
+      const dt = Math.min(32, now - zoomInertia.t);
+      zoomInertia.t = now;
+      const nextS = scale * Math.pow(2, zoomInertia.logVel * dt);
+      scale = nextS;
+      clampView(true);
+      ox = zoomInertia.ax - (zoomInertia.wx - BBOX[0]) * scale;
+      oy = zoomInertia.ay - (zoomInertia.wy - BBOX[1]) * scale;
+      const outS = scale < computeMinScale() || scale > maxScale;
+      zoomInertia.logVel *= Math.pow(outS ? 0.65 : 0.88, dt / 16);
+      if (Math.abs(zoomInertia.logVel) > 0.00008 && !outS) {
+        keepLoop = true;
+      } else {
+        zoomInertia = null;
+        if (springBackIfNeeded()) keepLoop = true;
+      }
+    } else if (inertia) {
+      const dt = Math.min(32, now - inertia.t);
+      inertia.t = now;
+      ox += inertia.vx * dt; oy += inertia.vy * dt;
+      const b = getBounds(scale);
+      const outX = ox < b.minOx || ox > b.maxOx;
+      const outY = oy < b.minOy || oy > b.maxOy;
+      const decayX = Math.pow(outX ? 0.72 : 0.946, dt / 16);
+      const decayY = Math.pow(outY ? 0.72 : 0.946, dt / 16);
+      inertia.vx *= decayX; inertia.vy *= decayY;
+      if (Math.hypot(inertia.vx, inertia.vy) > 0.025) {
+        keepLoop = true;
+      } else {
+        inertia = null;
+        if (springBackIfNeeded()) keepLoop = true;
+      }
+    }
+    const isDark = document.body.classList.contains("dark");
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = isDark ? "#111418" : "#ffffff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    const hasRoutes = activeRoutes.length > 0;
+    const hasFilter = !hasRoutes && selectedGids.size > 0;
+    const hasTimeFilter = !hasRoutes && !hasFilter && timeFilterActive;
+    const dimMode = hasRoutes || hasFilter || hasTimeFilter;
+    const qm = getQueryMins();
+    let openEdgeIds = null;
+    let openStNames = null;
+    let openGidsAtTime = null;
+    if (hasTimeFilter) {
+      openStNames = new Set();
+      openGidsAtTime = new Set();
+      OP_STATIONS.forEach(s => {
+        const rows = TIMETABLES[s.n];
+        if (!rows) {
+          if (qm >= 330 && qm <= 1380) { openStNames.add(s.n); s.gids.forEach(g => openGidsAtTime.add(g)); }
+          return;
+        }
+        rows.forEach(r => {
+          if (getDirStatus(r[2], r[3], qm) !== "closed") {
+            openStNames.add(s.n);
+            openGidsAtTime.add(r[0]);
+          }
+        });
+      });
+      openEdgeIds = new Set();
+      BRANCHES.forEach(b => {
+        const n = b.st.length;
+        const ec = b.loop ? n : n - 1;
+        for (let i = 0; i < ec; i++) {
+          const s0 = b.st[i], s1 = b.st[(i + 1) % n];
+          const r0 = TIMETABLES[s0], r1 = TIMETABLES[s1];
+          const ok0 = !r0 ? (qm >= 330 && qm <= 1380) : r0.some(r => r[0] === b.gid && getDirStatus(r[2], r[3], qm) !== "closed");
+          const ok1 = !r1 ? (qm >= 330 && qm <= 1380) : r1.some(r => r[0] === b.gid && getDirStatus(r[2], r[3], qm) !== "closed");
+          if (ok0 && ok1) {
+            (b.seids[i] || []).forEach(eid => openEdgeIds.add(eid));
+          }
+        }
+      });
+    }
+    const targetDim = dimMode ? 1 : 0;
+    if (Math.abs(dimBlend - targetDim) > 0.01) {
+      dimBlend += (targetDim - dimBlend) * Math.min(1, frameDt / 110);
+      keepLoop = true;
+    } else {
+      dimBlend = targetDim;
+    }
+    const visibleRoutes = hasRoutes
+      ? activeRoutes.filter((_, idx) => checkedRoutes.has(idx))
+      : [];
+    const focusedRoute = (hasRoutes && checkedRoutes.has(selectedRouteIdx))
+      ? activeRoutes[selectedRouteIdx]
+      : (visibleRoutes[0] || null);
+    let routeProg = 1;
+    let pinPop = 1;
+    if (hasRoutes) {
+      const elapsed = now - routeRevealT0;
+      if (elapsed < 440) {
+        const t = Math.max(0, Math.min(1, elapsed / 420));
+        routeProg = 1 - Math.pow(1 - t, 3);
+        keepLoop = true;
+      }
+      if (elapsed < 520) {
+        const pt = Math.max(0, Math.min(1, (elapsed - 120) / 360));
+        pinPop = pt <= 0 ? 0.01 : (1 - Math.pow(1 - pt, 3) * Math.cos(pt * Math.PI * 1.4) * 0.28);
+        keepLoop = true;
+      }
+      keepLoop = true;
+    }
+    const routeStationSet = new Set();
+    const focusStationSet = new Set();
+    const activeRouteEdgeIds = new Set();
+    if (hasRoutes) {
+      visibleRoutes.forEach(r => {
+        r.edgeIds.forEach(id => activeRouteEdgeIds.add(id));
+        r.legs.forEach(l => l.stations.forEach(sn => routeStationSet.add(sn)));
+      });
+      if (focusedRoute) {
+        focusedRoute.legs.forEach(l => l.stations.forEach(sn => focusStationSet.add(sn)));
+      }
+    }
+    ctx.save();
+    ctx.setTransform(
+      scale * dpr, 0, 0, scale * dpr,
+      (ox - BBOX[0] * scale) * dpr,
+      (oy - BBOX[1] * scale) * dpr
+    );
+    RIVER_EDGES.forEach(e => drawRmpEdge(e, dimMode, isDark));
+    RAIL_EDGES.forEach(e => {
+      const isActive = !dimMode
+        || (hasFilter && selectedGids.has(e.gid))
+        || (hasTimeFilter && openEdgeIds.has(e.id));
+      if (isActive) return;
+      drawRmpEdge(e, true, isDark);
+    });
+    if (!hasRoutes) {
+      RAIL_EDGES.forEach(e => {
+        if (hasFilter && !selectedGids.has(e.gid)) return;
+        if (hasTimeFilter && !openEdgeIds.has(e.id)) return;
+        drawRmpEdge(e, false, isDark);
+      });
+    } else {
+      visibleRoutes.forEach(r => {
+        if (r === focusedRoute) return;
+        r.legs.forEach(leg => {
+          drawRoutePolylineWorld(leg.poly, 8.6, isDark ? "#111418" : "#ffffff", 0.92, null, routeProg);
+          drawRoutePolylineWorld(leg.poly, 5.2, leg.color, 0.72, [9, 6], routeProg);
+        });
+      });
+      if (focusedRoute) {
+        focusedRoute.legs.forEach(leg => {
+          drawRoutePolylineWorld(leg.poly, 11.4, isDark ? "#111418" : "#ffffff", 0.96, null, routeProg);
+          drawRoutePolylineWorld(leg.poly, 7.2, leg.color, 1.0, null, routeProg);
+        });
+      }
+    }
+    RMP_BADGES.forEach(b => {
+      const active = !dimMode
+        || (hasFilter && selectedGids.has(b.gid))
+        || (hasTimeFilter && openGidsAtTime.has(b.gid))
+        || (hasRoutes && focusedRoute && focusedRoute.gids.has(b.gid));
+      drawRmpBadge(b, !active, isDark);
+    });
+    RMP_FACILITIES.forEach(f => drawRmpFacility(f, dimMode, isDark));
+    const decorAlpha = smoothAlpha(scale, 0.30, 0.45);
+    if (decorAlpha > 0.02 && !dimMode) {
+      ctx.save();
+      ctx.globalAlpha = decorAlpha;
+      RMP_TEXTS.forEach(t => {
+        if (!t.txt) return;
+        ctx.save();
+        ctx.translate(t.x, t.y);
+        if (t.rot) ctx.rotate((t.rot * Math.PI) / 180);
+        ctx.font = `600 ${Math.min(18, t.fs)}px -apple-system, "PingFang SC", sans-serif`;
+        ctx.fillStyle = isDark ? "#94a3b8" : (t.c || "#334155");
+        ctx.textAlign = t.anc === "middle" ? "center" : (t.anc === "end" ? "right" : "left");
+        t.txt.split("\n").forEach((line, idx) => ctx.fillText(line, 0, idx * t.lh));
+        ctx.restore();
+      });
+      ctx.restore();
+    }
+    const dimTextAlpha = smoothAlpha(scale, 0.48, 0.65);
+    const basicTextAlpha = smoothAlpha(scale, 0.28, 0.44);
+    const intTextAlpha = smoothAlpha(scale, 0.19, 0.30);
+    const enTextAlpha = smoothAlpha(scale, 0.44, 0.60);
+    const dimStList = [], activeStList = [];
+    RMP_STATIONS.forEach(rs => {
+      let isHigh = false;
+      if (!dimMode) isHigh = true;
+      else if (hasFilter) isHigh = rs.gids.some(g => selectedGids.has(g));
+      else if (hasTimeFilter) isHigh = rs.opName && openStNames.has(rs.opName);
+      else if (hasRoutes) isHigh = rs.opName && routeStationSet.has(rs.opName);
+      if (isHigh) activeStList.push(rs);
+      else dimStList.push(rs);
+    });
+    dimStList.forEach(rs => drawRmpStation(rs, true, dimTextAlpha, enTextAlpha, isDark));
+    activeStList.forEach(rs => {
+      let tAlpha = 0;
+      if (hasFilter) {
+        tAlpha = rs.t === "shmetro-int" ? 1 : smoothAlpha(scale, 0.21, 0.33);
+      } else if (hasTimeFilter) {
+        tAlpha = rs.t === "shmetro-int" ? intTextAlpha : basicTextAlpha;
+      } else if (hasRoutes) {
+        tAlpha = (rs.opName && focusStationSet.has(rs.opName)) ? smoothAlpha(scale, 0.20, 0.30) : 0;
+      } else {
+        tAlpha = rs.t === "shmetro-int" ? intTextAlpha : basicTextAlpha;
+      }
+      drawRmpStation(rs, false, tAlpha, enTextAlpha, isDark);
+    });
+    ctx.restore();
+    renderedBadges = [];
+    if (hasRoutes) {
+      if (focusedRoute && routeProg > 0.75) {
+        const flowPhase = (now / 1400) % 1;
+        focusedRoute.legs.forEach(leg => drawArrowHeadsScreen(leg.poly, 0.94 * Math.min(1, (routeProg - 0.75) * 4), Math.max(4, scale * 7.2) * dpr, flowPhase));
+      }
+      const occupied = [];
+      if (focusedRoute) {
+        focusedRoute.transferStations.forEach(tn => {
+          const st = stationByName.get(tn);
+          if (st) drawPrecisionPin(st.x, st.y, "换", "#ea580c", tn, occupied, isDark, pinPop);
+        });
+      }
+      const stS = stationByName.get(startStation), stE = stationByName.get(endStation);
+      if (stS) drawPrecisionPin(stS.x, stS.y, "起", "#16a34a", startStation, occupied, isDark, pinPop);
+      if (stE) drawPrecisionPin(stE.x, stE.y, "终", "#e3002b", endStation, occupied, isDark, pinPop);
+      visibleRoutes.forEach(r => {
+        if (!r.badgeWorldPos) return;
+        const isFocus = (r === focusedRoute);
+        let bx = w2sX(r.badgeWorldPos[0]), by = w2sY(r.badgeWorldPos[1]);
+        const labelText = `${r.rank} · ${r.totalStops}站`;
+        ctx.save();
+        ctx.font = `700 ${Math.round((isFocus ? 11 : 10) * dpr)}px -apple-system, sans-serif`;
+        const tw = ctx.measureText(labelText).width / dpr;
+        const pw = tw + 14, ph = isFocus ? 20 : 18;
+        const offsets = [[0,0],[0,-26],[0,26],[-36,0],[36,0],[-30,-24],[30,-24],[-30,24],[30,24],[0,-50],[0,50]];
+        for (let k = 0; k < offsets.length; k++) {
+          const cx = bx + offsets[k][0], cy = by + offsets[k][1];
+          const box = [cx - pw/2 - 4, cy - ph/2 - 4, cx + pw/2 + 4, cy + ph/2 + 4];
+          const hit = occupied.some(o => box[0] < o[2] && box[2] > o[0] && box[1] < o[3] && box[3] > o[1]);
+          if (!hit) { bx = cx; by = cy; occupied.push(box); break; }
+          if (k === offsets.length - 1) occupied.push(box);
+        }
+        renderedBadges.push({ idx: r.rank - 1, x: bx, y: by, w: pw + 12, h: ph + 12 });
+        const x0 = (bx - pw / 2) * dpr, y0 = (by - ph / 2) * dpr, rad = (ph / 2) * dpr;
+        ctx.shadowColor = "rgba(15, 23, 42, 0.26)";
+        ctx.shadowBlur = 6 * dpr; ctx.shadowOffsetY = 2 * dpr;
+        ctx.beginPath(); ctx.roundRect(x0, y0, pw * dpr, ph * dpr, rad);
+        ctx.fillStyle = isFocus ? r.badgeColor : "#ffffff"; ctx.fill();
+        ctx.shadowColor = "transparent";
+        ctx.lineWidth = (isFocus ? 1.8 : 1.6) * dpr;
+        ctx.strokeStyle = isFocus ? "#ffffff" : r.badgeColor; ctx.stroke();
+        ctx.fillStyle = isFocus ? "#ffffff" : r.badgeColor;
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(labelText, bx * dpr, by * dpr + 0.5 * dpr);
+        ctx.restore();
+      });
+    }
+    if (tappedNode) {
+      const sx = w2sX(tappedNode.rs.x) * dpr, sy = w2sY(tappedNode.rs.y) * dpr;
+      const pulsePhase = ((now - tapPulseT0) % 1500) / 1500;
+      const rippleR = (6 + pulsePhase * 13) * dpr;
+      const rippleAlpha = (1 - pulsePhase) * 0.38;
+      ctx.save();
+      ctx.beginPath(); ctx.arc(sx, sy, rippleR, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(227, 0, 43, ${rippleAlpha.toFixed(3)})`; ctx.fill();
+      ctx.beginPath(); ctx.arc(sx, sy, 5 * dpr, 0, Math.PI * 2);
+      ctx.fillStyle = "#ffffff"; ctx.fill();
+      ctx.lineWidth = 2.4 * dpr; ctx.strokeStyle = "#e3002b"; ctx.stroke();
+      ctx.restore();
+      updateCalloutPosition();
+      keepLoop = true;
+    }
+    needsRender = false;
+    if (keepLoop) scheduleRender();
+  }
+  function scheduleRender() {
+    if (!needsRender) { needsRender = true; requestAnimationFrame(render); }
+  }
+  function resize() {
+    const cx = s2wX(vw * 0.5), cy = s2wY(vh * 0.5);
+    const wasMin = Math.abs(scale - computeMinScale()) < 0.005;
+    vw = window.innerWidth; vh = window.innerHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, 3);
+    canvas.width = Math.round(vw * dpr);
+    canvas.height = Math.round(vh * dpr);
+    canvas.style.width = vw + "px";
+    canvas.style.height = vh + "px";
+    if (wasMin) resetView(false);
+    else { ox = vw * 0.5 - (cx - BBOX[0]) * scale; oy = vh * 0.5 - (cy - BBOX[1]) * scale; clampView(); scheduleRender(); }
+  }
+  function handleCanvasTap(sx, sy) {
+    for (let i = renderedBadges.length - 1; i >= 0; i--) {
+      const b = renderedBadges[i];
+      if (Math.abs(sx - b.x) <= b.w / 2 && Math.abs(sy - b.y) <= b.h / 2) {
+        selectRoute(b.idx); return;
+      }
+    }
+    let best = null, bestD = 22;
+    for (let i = 0; i < clickableNodes.length; i++) {
+      const cn = clickableNodes[i];
+      const d = Math.hypot(sx - w2sX(cn.rs.x), sy - w2sY(cn.rs.y));
+      if (d < bestD) { bestD = d; best = cn; }
+    }
+    if (best) openStationPopover(best);
+    else { closeStationPopover(); closeDropdowns(); }
+  }
+  let touchMode = "none";
+  let lastX = 0, lastY = 0, lastT = 0, startX = 0, startY = 0;
+  let vx = 0, vy = 0, moved = false;
+  let lastTapT = 0, lastTapX = 0, lastTapY = 0, tapTimer = 0;
+  let pinchDist0 = 0, pinchScale0 = 0, pinchWx = 0, pinchWy = 0;
+  let lastPinchT = 0, lastPinchS = 0, pinchLogVel = 0, lastPinchMx = 0, lastPinchMy = 0;
+  let pinchGraceUntil = 0;
+  let ofzStartY = 0, ofzScale0 = 0, ofzWx = 0, ofzWy = 0, ofzAx = 0, ofzAy = 0, ofzDragged = false;
+  function tDist(a, b) { return Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY); }
+  canvas.addEventListener("touchstart", e => {
+    e.preventDefault(); anim = null; inertia = null; zoomInertia = null;
+    const now = performance.now();
+    if (e.touches.length === 1) {
+      const t = e.touches[0];
+      if (now - lastTapT < 280 && Math.hypot(t.clientX - lastTapX, t.clientY - lastTapY) < 38) {
+        clearTimeout(tapTimer);
+        touchMode = "onefinger_zoom";
+        ofzStartY = t.clientY;
+        ofzScale0 = scale;
+        ofzAx = t.clientX; ofzAy = t.clientY;
+        ofzWx = s2wX(t.clientX); ofzWy = s2wY(t.clientY);
+        ofzDragged = false;
+        moved = false;
+        return;
+      }
+      touchMode = "pan";
+      startX = lastX = t.clientX; startY = lastY = t.clientY;
+      lastT = now; vx = vy = 0; moved = false;
+    } else if (e.touches.length >= 2) {
+      clearTimeout(tapTimer); touchMode = "pinch"; moved = true;
+      const t1 = e.touches[0], t2 = e.touches[1];
+      const mx = (t1.clientX + t2.clientX) * 0.5, my = (t1.clientY + t2.clientY) * 0.5;
+      pinchDist0 = Math.max(10, tDist(t1, t2));
+      pinchScale0 = scale; pinchWx = s2wX(mx); pinchWy = s2wY(my);
+      lastPinchT = now; lastPinchS = scale; pinchLogVel = 0;
+      lastPinchMx = mx; lastPinchMy = my;
+    }
+  }, { passive: false });
+  canvas.addEventListener("touchmove", e => {
+    e.preventDefault();
+    const now = performance.now();
+    if (touchMode === "onefinger_zoom" && e.touches.length === 1) {
+      const t = e.touches[0];
+      const dy = t.clientY - ofzStartY;
+      if (Math.abs(dy) > 6) ofzDragged = true;
+      if (ofzDragged) {
+        scale = ofzScale0 * Math.pow(2, dy / 145);
+        clampView(true);
+        ox = ofzAx - (ofzWx - BBOX[0]) * scale;
+        oy = ofzAy - (ofzWy - BBOX[1]) * scale;
+        scheduleRender();
+      }
+      return;
+    }
+    if (touchMode === "pan" && e.touches.length === 1) {
+      const t = e.touches[0];
+      let dx = t.clientX - lastX, dy = t.clientY - lastY, dt = Math.max(1, now - lastT);
+      if (Math.hypot(t.clientX - startX, t.clientY - startY) > 6) moved = true;
+      const b = getBounds(scale);
+      if ((ox < b.minOx && dx < 0) || (ox > b.maxOx && dx > 0)) dx *= 0.28;
+      if ((oy < b.minOy && dy < 0) || (oy > b.maxOy && dy > 0)) dy *= 0.28;
+      ox += dx; oy += dy;
+      if (now > pinchGraceUntil) {
+        vx = vx * 0.35 + (dx / dt) * 0.65;
+        vy = vy * 0.35 + (dy / dt) * 0.65;
+      } else {
+        vx = vy = 0;
+      }
+      lastX = t.clientX; lastY = t.clientY; lastT = now;
+      clampView(true); scheduleRender();
+    } else if (e.touches.length >= 2) {
+      const t1 = e.touches[0], t2 = e.touches[1];
+      const mx = (t1.clientX + t2.clientX) * 0.5, my = (t1.clientY + t2.clientY) * 0.5;
+      const dist = Math.max(10, tDist(t1, t2));
+      if (touchMode !== "pinch") {
+        touchMode = "pinch"; pinchDist0 = dist; pinchScale0 = scale;
+        pinchWx = s2wX(mx); pinchWy = s2wY(my);
+        lastPinchT = now; lastPinchS = scale; pinchLogVel = 0;
+      }
+      const nextS = pinchScale0 * (dist / pinchDist0);
+      const dt = Math.max(1, now - lastPinchT);
+      if (nextS > 0 && lastPinchS > 0) {
+        const instVel = Math.log2(nextS / lastPinchS) / dt;
+        pinchLogVel = pinchLogVel * 0.45 + instVel * 0.55;
+      }
+      scale = nextS;
+      clampView(true);
+      ox = mx - (pinchWx - BBOX[0]) * scale; oy = my - (pinchWy - BBOX[1]) * scale;
+      lastPinchT = now; lastPinchS = scale; lastPinchMx = mx; lastPinchMy = my;
+      scheduleRender();
+    }
+  }, { passive: false });
+  canvas.addEventListener("touchend", e => {
+    const now = performance.now();
+    if (e.touches.length === 1) {
+      const t = e.touches[0]; touchMode = "pan";
+      lastX = t.clientX; lastY = t.clientY; lastT = now;
+      vx = vy = 0; moved = true; pinchGraceUntil = now + 60;
+      return;
+    }
+    if (e.touches.length === 0) {
+      if (touchMode === "onefinger_zoom") {
+        lastTapT = 0;
+        if (!ofzDragged) {
+          handleSmartDoubleTap(ofzAx, ofzAy);
+        } else {
+          springBackIfNeeded();
+        }
+      } else if (touchMode === "pinch") {
+        if (now - lastPinchT < 90 && Math.abs(pinchLogVel) > 0.00035 && scale >= computeMinScale() && scale <= maxScale) {
+          zoomInertia = {
+            logVel: Math.max(-0.004, Math.min(0.004, pinchLogVel)),
+            ax: lastPinchMx, ay: lastPinchMy,
+            wx: s2wX(lastPinchMx), wy: s2wY(lastPinchMy),
+            t: now
+          };
+          scheduleRender();
+        } else {
+          springBackIfNeeded();
+        }
+      } else if (touchMode === "pan") {
+        if (!moved) {
+          lastTapT = now; lastTapX = lastX; lastTapY = lastY;
+          const tx = lastX, ty = lastY;
+          tapTimer = setTimeout(() => handleCanvasTap(tx, ty), 240);
+        } else if (now - lastT < 85 && now > pinchGraceUntil && Math.hypot(vx, vy) > 0.10) {
+          inertia = { vx, vy, t: now }; scheduleRender();
+        } else {
+          springBackIfNeeded();
+        }
+      }
+      touchMode = "none";
+    }
+  });
+  canvas.addEventListener("touchcancel", () => { touchMode = "none"; springBackIfNeeded(); });
+  let mDown = false, mX = 0, mY = 0, mMoved = false;
+  canvas.addEventListener("mousedown", e => {
+    if (e.button !== 0) return;
+    anim = null; inertia = null; zoomInertia = null; mDown = true; mMoved = false; mX = e.clientX; mY = e.clientY;
+  });
+  window.addEventListener("mousemove", e => {
+    if (!mDown) return;
+    let dx = e.clientX - mX, dy = e.clientY - mY;
+    if (Math.hypot(dx, dy) > 3) mMoved = true;
+    const b = getBounds(scale);
+    if ((ox < b.minOx && dx < 0) || (ox > b.maxOx && dx > 0)) dx *= 0.28;
+    if ((oy < b.minOy && dy < 0) || (oy > b.maxOy && dy > 0)) dy *= 0.28;
+    ox += dx; oy += dy; mX = e.clientX; mY = e.clientY;
+    clampView(true); scheduleRender();
+  });
+  window.addEventListener("mouseup", e => {
+    if (mDown) {
+      if (!mMoved && e.target === canvas) handleCanvasTap(e.clientX, e.clientY);
+      else springBackIfNeeded();
+    }
+    mDown = false;
+  });
+  canvas.addEventListener("wheel", e => {
+    e.preventDefault(); zoomAt(e.clientX, e.clientY, e.deltaY < 0 ? 1.24 : 1 / 1.24, true);
+  }, { passive: false });
+  canvas.addEventListener("dblclick", e => {
+    handleSmartDoubleTap(e.clientX, e.clientY);
+  });
+  const inpStart = document.getElementById("inpStart");
+  const inpEnd = document.getElementById("inpEnd");
+  const clrStart = document.getElementById("clrStart");
+  const clrEnd = document.getElementById("clrEnd");
+  const suggestBox = document.getElementById("suggestBox");
+  const linePanel = document.getElementById("linePanel");
+  const lineGrid = document.getElementById("lineGrid");
+  const btnLines = document.getElementById("btnLines");
+  const btnClearAll = document.getElementById("btnClearAll");
+  const statusMini = document.getElementById("statusMini");
+  const routeSheet = document.getElementById("routeSheet");
+  const routeTabs = document.getElementById("routeTabs");
+  const routeDetail = document.getElementById("routeDetail");
+  const btnSelectAllRoutes = document.getElementById("btnSelectAllRoutes");
+  const btnSheetFold = document.getElementById("btnSheetFold");
+  const stationPop = document.getElementById("stationPop");
+  const splashCover = document.getElementById("splashCover");
+  const btnCollapseTop = document.getElementById("btnCollapseTop");
+  const btnExpandTop = document.getElementById("btnExpandTop");
+  const miniPillText = document.getElementById("miniPillText");
+  const btnTime = document.getElementById("btnTime");
+  const timePanel = document.getElementById("timePanel");
+  const tpClock = document.getElementById("tpClock");
+  const tpStat = document.getElementById("tpStat");
+  const tpSlider = document.getElementById("tpSlider");
+  const btnDayType = document.getElementById("btnDayType");
+  const ttSheet = document.getElementById("ttSheet");
+  const ttBody = document.getElementById("ttBody");
+  let ttStationCurrent = "";
+  function closeTtSheet() {
+    ttStationCurrent = "";
+    ttSheet.classList.remove("show");
+  }
+  document.getElementById("ttClose").addEventListener("click", closeTtSheet);
+  document.getElementById("ttGrabber").addEventListener("click", closeTtSheet);
+  function openStationTimetable(stName) {
+    const s = stationByName.get(stName);
+    if (!s) return;
+    closeStationPopover();
+    closeDropdowns();
+    ttStationCurrent = stName;
+    const qm = getQueryMins();
+    const slot = getHeadwaySlot(qm);
+    document.getElementById("ttStationName").textContent = stName;
+    document.getElementById("ttTimeBadge").textContent =
+      (customMins === null ? "当前 " : "模拟 ") + fmtMins(qm) + (isWeekendMode ? " · 双休日" : " · 工作日");
+    const rows = TIMETABLES[stName] || [];
+    const byGid = new Map();
+    s.gids.forEach(gid => byGid.set(gid, []));
+    rows.forEach(r => {
+      if (!byGid.has(r[0])) byGid.set(r[0], []);
+      byGid.get(r[0]).push(r);
+    });
+    ttBody.innerHTML = "";
+    byGid.forEach((dirs, gid) => {
+      const g = groupById.get(gid);
+      if (!g) return;
+      const iv = g.iv || { p: "3-5分", n: "6-8分", w: "5-7分" };
+      const card = document.createElement("div");
+      card.className = "tt-line-card";
+      let dirsHtml = "";
+      if (dirs.length === 0) {
+        dirsHtml = `<div class="tt-dir-row"><span class="tt-dir-name" style="color:var(--sub);">暂无时刻数据</span></div>`;
+      } else {
+        dirs.forEach(r => {
+          const st = getDirStatus(r[2], r[3], qm);
+          const pillCls = st === "open" ? "open" : (st === "soon" ? "soon" : "closed");
+          const pillTxt = st === "open" ? "有车" : (st === "soon" ? "将收车" : "无车");
+          dirsHtml += `
+            <div class="tt-dir-row">
+              <span class="tt-dir-name">往 ${r[1]}</span>
+              <span class="tt-dir-times">
+                <span>首 ${r[2]} · 末 ${r[3]}</span>
+                <span class="st-pill ${pillCls}">${pillTxt}</span>
+              </span>
+            </div>`;
+        });
+      }
+      card.innerHTML = `
+        <div class="tt-line-top">
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span class="mini-badge" style="background:${g.color}">${g.short}</span>
+            <strong style="font-size:13.5px;">${g.name}</strong>
+          </div>
+          <div class="tt-iv-row">
+            <span class="tt-iv-pill ${slot === "p" ? "now" : ""}">高峰 ${iv.p}</span>
+            <span class="tt-iv-pill ${slot === "n" ? "now" : ""}">平峰 ${iv.n}</span>
+            <span class="tt-iv-pill ${slot === "w" ? "now" : ""}">双休 ${iv.w}</span>
+          </div>
+        </div>
+        ${dirsHtml}
+      `;
+      ttBody.appendChild(card);
+    });
+    ttSheet.classList.add("show");
+  }
+  function syncTimePanelUI() {
+    const qm = getQueryMins();
+    tpClock.textContent = fmtMins(qm);
+    tpSlider.value = String(Math.max(300, Math.min(1500, qm)));
+    btnDayType.textContent = isWeekendMode ? "双休日" : "工作日";
+    let openCnt = 0;
+    OP_STATIONS.forEach(s => { if (isStationOpenAt(s.n, qm)) openCnt++; });
+    tpStat.textContent = `${openCnt}/${OP_STATIONS.length} 站有车`;
+    tpStat.className = "tp-stat" + (openCnt === 0 ? " zero" : (openCnt < 260 ? " low" : ""));
+    document.querySelectorAll("#tpPresets .tp-chip").forEach(ch => {
+      ch.classList.toggle("active", customMins !== null && Number(ch.dataset.m) === customMins);
+    });
+    btnTime.textContent = timeFilterActive ? fmtMinsShort(qm) : "时刻";
+    btnTime.classList.toggle("active", timeFilterActive || timePanel.classList.contains("show"));
+    if (ttStationCurrent) openStationTimetable(ttStationCurrent);
+    if (activeRoutes.length > 0) renderRouteSheet();
+    updateStatusBar();
+    scheduleRender();
+  }
+  btnTime.addEventListener("click", () => {
+    suggestBox.classList.remove("show");
+    linePanel.classList.remove("show");
+    closeStationPopover();
+    const opening = !timePanel.classList.contains("show");
+    timePanel.classList.toggle("show", opening);
+    if (opening) {
+      timeFilterActive = true;
+      syncTimePanelUI();
+    } else {
+      btnTime.classList.toggle("active", timeFilterActive);
+    }
+  });
+  tpSlider.addEventListener("input", () => {
+    timeFilterActive = true;
+    customMins = Number(tpSlider.value);
+    syncTimePanelUI();
+  });
+  function nudgeMinute(delta) {
+    timeFilterActive = true;
+    const base = customMins !== null ? customMins : getNowServiceMins();
+    customMins = Math.max(300, Math.min(1500, base + delta));
+    syncTimePanelUI();
+  }
+  function bindRepeatStep(btn, delta) {
+    let holdTimer = 0, repTimer = 0;
+    const start = () => {
+      nudgeMinute(delta);
+      holdTimer = setTimeout(() => {
+        repTimer = setInterval(() => nudgeMinute(delta), 75);
+      }, 360);
+    };
+    const stop = () => { clearTimeout(holdTimer); clearInterval(repTimer); };
+    btn.addEventListener("pointerdown", e => { e.preventDefault(); start(); });
+    btn.addEventListener("pointerup", stop);
+    btn.addEventListener("pointerleave", stop);
+    btn.addEventListener("pointercancel", stop);
+  }
+  bindRepeatStep(document.getElementById("btnMinMinus"), -1);
+  bindRepeatStep(document.getElementById("btnMinPlus"), 1);
+  document.getElementById("btnTimeNow").addEventListener("click", () => {
+    timeFilterActive = true;
+    customMins = null;
+    syncTimePanelUI();
+  });
+  document.getElementById("btnTimeOff").addEventListener("click", () => {
+    timeFilterActive = false;
+    customMins = null;
+    timePanel.classList.remove("show");
+    syncTimePanelUI();
+  });
+  btnDayType.addEventListener("click", () => {
+    isWeekendMode = !isWeekendMode;
+    syncTimePanelUI();
+  });
+  document.querySelectorAll("#tpPresets .tp-chip").forEach(ch => {
+    ch.addEventListener("click", () => {
+      timeFilterActive = true;
+      customMins = Number(ch.dataset.m);
+      syncTimePanelUI();
+    });
+  });
+  function setTopCollapsed(collapsed) {
+    if (collapsed) {
+      closeDropdowns();
+      inpStart.blur();
+      inpEnd.blur();
+    }
+    document.body.classList.toggle("top-collapsed", collapsed);
+    updateStatusBar();
+  }
+  btnCollapseTop.addEventListener("click", () => setTopCollapsed(true));
+  btnExpandTop.addEventListener("click", () => setTopCollapsed(false));
+  function dismissSplash() {
+    if (!splashCover || splashCover.classList.contains("leaving")) return;
+    splashCover.classList.add("leaving");
+    const ts = computeMinScale();
+    const tx = (vw - MAP_W * ts) * 0.5;
+    const ty = (vh - MAP_H * ts) * 0.5 + 30;
+    scale = ts * 0.92;
+    ox = (vw - MAP_W * scale) * 0.5;
+    oy = (vh - MAP_H * scale) * 0.5 + 30;
+    startAnim(ts, tx, ty, 520);
+    setTimeout(() => splashCover.classList.add("gone"), 500);
+  }
+  document.getElementById("btnEnterApp").addEventListener("click", dismissSplash);
+  splashCover.addEventListener("click", e => {
+    if (e.target === splashCover) dismissSplash();
+  });
+  function closeDropdowns() {
+    suggestBox.classList.remove("show");
+    linePanel.classList.remove("show");
+    timePanel.classList.remove("show");
+    btnLines.classList.toggle("active", selectedGids.size > 0);
+    btnTime.classList.toggle("active", timeFilterActive);
+  }
+  function renderLineChips() {
+    lineGrid.innerHTML = "";
+    const anySel = selectedGids.size > 0;
+    GROUPS.forEach(g => {
+      const btn = document.createElement("button");
+      const isSel = selectedGids.has(g.id);
+      btn.className = "line-chip" + (isSel ? " selected" : (anySel ? " dimmed" : ""));
+      if (isSel) btn.style.background = g.color;
+      btn.innerHTML = `<span class="swatch" style="background:${g.color}"></span><span>${g.name}</span>`;
+      btn.addEventListener("click", () => {
+        if (activeRoutes.length > 0) clearRoutes(false);
+        if (selectedGids.has(g.id)) selectedGids.delete(g.id);
+        else selectedGids.add(g.id);
+        renderLineChips(); updateStatusBar(); scheduleRender();
+      });
+      lineGrid.appendChild(btn);
+    });
+  }
+  function updateStatusBar() {
+    if (activeRoutes.length > 0) {
+      btnClearAll.style.display = "inline-flex"; btnLines.classList.remove("active");
+      const r = activeRoutes[selectedRouteIdx];
+      statusMini.textContent = `方案${r.rank}：${r.totalStops}站 · 换乘${r.transfers}次`;
+      miniPillText.textContent = `${startStation} → ${endStation}`;
+    } else if (selectedGids.size > 0) {
+      btnClearAll.style.display = "inline-flex"; btnLines.classList.add("active");
+      const names = [...selectedGids].map(id => groupById.get(id).name);
+      statusMini.textContent = `已选 ${names.length} 条：${names.slice(0, 3).join("、")}${names.length > 3 ? "…" : ""}`;
+      miniPillText.textContent = `已选 ${names.length} 条线`;
+    } else if (timeFilterActive) {
+      btnClearAll.style.display = "inline-flex"; btnLines.classList.remove("active");
+      const qm = getQueryMins();
+      statusMini.textContent = `${fmtMins(qm)} 有车站点`;
+      miniPillText.textContent = `${fmtMinsShort(qm)} 运营图`;
+    } else {
+      btnClearAll.style.display = "none"; btnLines.classList.remove("active");
+      statusMini.textContent = "";
+      miniPillText.textContent = "搜索 / 选线";
+    }
+  }
+  btnLines.addEventListener("click", () => {
+    suggestBox.classList.remove("show"); timePanel.classList.remove("show"); closeStationPopover();
+    const open = linePanel.classList.toggle("show");
+    btnLines.classList.toggle("active", open || selectedGids.size > 0);
+  });
+  document.getElementById("btnClearLines").addEventListener("click", () => {
+    selectedGids.clear(); renderLineChips(); updateStatusBar(); scheduleRender();
+  });
+  btnClearAll.addEventListener("click", () => {
+    selectedGids.clear();
+    timeFilterActive = false; customMins = null;
+    timePanel.classList.remove("show");
+    btnTime.textContent = "时刻"; btnTime.classList.remove("active");
+    closeTtSheet();
+    clearRoutes(true); renderLineChips(); updateStatusBar(); resetView(true);
+  });
+  function updateClearButtons() {
+    clrStart.classList.toggle("show", inpStart.value.trim().length > 0);
+    clrEnd.classList.toggle("show", inpEnd.value.trim().length > 0);
+  }
+  function pickStationForInput(stationName, which) {
+    const s = stationByName.get(stationName);
+    if (!s) return;
+    if (which === "start") { inpStart.value = s.n; startStation = s.n; }
+    else { inpEnd.value = s.n; endStation = s.n; }
+    updateClearButtons();
+    suggestBox.classList.remove("show");
+    if (startStation && endStation) runPlan();
+    else fitPoints([[s.x - 160, s.y - 160], [s.x + 160, s.y + 160]], true);
+  }
+  function renderBadgesHtml(gids) {
+    return gids.map(gid => {
+      const g = groupById.get(gid);
+      return `<span class="mini-badge" style="background:${g.color}">${g.short}</span>`;
+    }).join("");
+  }
+  function showSuggestions(query, which) {
+    linePanel.classList.remove("show"); closeStationPopover();
+    const q = query.trim().toLowerCase();
+    suggestBox.innerHTML = "";
+    if (!q) {
+      const tabsEl = document.createElement("div");
+      tabsEl.className = "cat-tabs";
+      POI_CATEGORIES.forEach(cat => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "cat-tab" + (cat.id === activePoiTab ? " active" : "");
+        b.textContent = cat.label;
+        b.addEventListener("mousedown", e => e.preventDefault());
+        b.addEventListener("click", () => {
+          activePoiTab = cat.id;
+          showSuggestions("", which);
+        });
+        tabsEl.appendChild(b);
+      });
+      suggestBox.appendChild(tabsEl);
+      const curCat = POI_CATEGORIES.find(c => c.id === activePoiTab) || POI_CATEGORIES[0];
+      curCat.items.forEach(poi => {
+        const s = stationByName.get(poi.station);
+        if (!s) return;
+        const row = document.createElement("div");
+        row.className = "suggest-item";
+        const subLine = poi.name === s.n ? (s.en || "") : `地铁站：${s.n}`;
+        row.innerHTML = `
+          <div class="suggest-left">
+            <div><span class="poi-tag ${poi.cls}">${poi.tag}</span><span class="suggest-name">${poi.name}</span></div>
+            ${subLine ? `<div class="suggest-sub">${subLine}</div>` : ""}
+          </div>
+          <div class="suggest-lines">${renderBadgesHtml(s.gids)}</div>
+        `;
+        row.addEventListener("click", () => pickStationForInput(s.n, which));
+        suggestBox.appendChild(row);
+      });
+      suggestBox.classList.add("show");
+      return;
+    }
+    const poiHits = ALL_POIS.filter(p =>
+      p.name.toLowerCase().includes(q) || p.station.toLowerCase().includes(q) || p.kw.includes(q) || p.tag.toLowerCase().includes(q)
+    ).slice(0, 8);
+    const stHits = OP_STATIONS.filter(s =>
+      s.n.toLowerCase().includes(q) || s._initials.includes(q) || s._py.includes(q) || s._en.includes(q)
+    ).sort((a, b) => (a.n.startsWith(query.trim()) ? 0 : 1) - (b.n.startsWith(query.trim()) ? 0 : 1) || a.n.length - b.n.length).slice(0, 12);
+    if (poiHits.length === 0 && stHits.length === 0) {
+      suggestBox.innerHTML = `<div style="padding:12px;text-align:center;font-size:12.5px;color:var(--sub);">未找到匹配车站、高校或景点</div>`;
+    } else {
+      const shownStations = new Set();
+      poiHits.forEach(poi => {
+        const s = stationByName.get(poi.station);
+        if (!s) return;
+        const row = document.createElement("div");
+        row.className = "suggest-item";
+        row.innerHTML = `
+          <div class="suggest-left">
+            <div><span class="poi-tag ${poi.cls}">${poi.tag}</span><span class="suggest-name">${poi.name}</span></div>
+            <div class="suggest-sub">对应地铁站：${s.n}</div>
+          </div>
+          <div class="suggest-lines">${renderBadgesHtml(s.gids)}</div>
+        `;
+        row.addEventListener("click", () => pickStationForInput(s.n, which));
+        suggestBox.appendChild(row);
+        if (poi.name === s.n) shownStations.add(s.n);
+      });
+      stHits.forEach(s => {
+        if (shownStations.has(s.n)) return;
+        const row = document.createElement("div");
+        row.className = "suggest-item";
+        row.innerHTML = `
+          <div class="suggest-left">
+            <div><span class="suggest-name">${s.n}</span><span class="suggest-en">${s.en || ""}</span></div>
+          </div>
+          <div class="suggest-lines">${renderBadgesHtml(s.gids)}</div>
+        `;
+        row.addEventListener("click", () => pickStationForInput(s.n, which));
+        suggestBox.appendChild(row);
+      });
+    }
+    suggestBox.classList.add("show");
+  }
+  inpStart.addEventListener("focus", () => showSuggestions(inpStart.value, "start"));
+  inpStart.addEventListener("input", () => { updateClearButtons(); showSuggestions(inpStart.value, "start"); });
+  inpEnd.addEventListener("focus", () => showSuggestions(inpEnd.value, "end"));
+  inpEnd.addEventListener("input", () => { updateClearButtons(); showSuggestions(inpEnd.value, "end"); });
+  clrStart.addEventListener("click", () => { inpStart.value = ""; startStation = ""; updateClearButtons(); clearRoutes(false); inpStart.focus(); });
+  clrEnd.addEventListener("click", () => { inpEnd.value = ""; endStation = ""; updateClearButtons(); clearRoutes(false); inpEnd.focus(); });
+  document.getElementById("btnSwap").addEventListener("click", () => {
+    const swapBtn = document.getElementById("btnSwap");
+    swapBtn.classList.toggle("spin");
+    const tmp = inpStart.value; inpStart.value = inpEnd.value; inpEnd.value = tmp;
+    const ts = startStation; startStation = endStation; endStation = ts;
+    updateClearButtons(); if (startStation && endStation) runPlan();
+  });
+  function resolveStationInput(val) {
+    const v = val.trim();
+    if (!v) return "";
+    if (stationByName.has(v)) return v;
+    const q = v.toLowerCase();
+    const poi = ALL_POIS.find(p => p.name.toLowerCase().includes(q) || p.kw.includes(q));
+    if (poi && stationByName.has(poi.station)) return poi.station;
+    const hit = OP_STATIONS.find(s => s.n.toLowerCase().includes(q) || s._initials === q || s._py.includes(q));
+    return hit ? hit.n : "";
+  }
+  document.getElementById("btnGo").addEventListener("click", () => {
+    startStation = resolveStationInput(inpStart.value);
+    endStation = resolveStationInput(inpEnd.value);
+    if (startStation) inpStart.value = startStation;
+    if (endStation) inpEnd.value = endStation;
+    updateClearButtons(); suggestBox.classList.remove("show"); runPlan();
+  });
+  function clearRoutes(clearInputs) {
+    activeRoutes = []; selectedRouteIdx = 0; checkedRoutes.clear();
+    routeSheet.classList.remove("show");
+    document.body.classList.remove("has-sheet", "sheet-collapsed");
+    if (clearInputs) {
+      inpStart.value = ""; inpEnd.value = ""; startStation = ""; endStation = ""; updateClearButtons();
+    }
+    updateStatusBar(); scheduleRender();
+  }
+  function fitCheckedRoutes() {
+    const pts = [];
+    activeRoutes.forEach((r, i) => {
+      if (checkedRoutes.has(i)) r.polyPts.forEach(p => pts.push(p));
+    });
+    if (pts.length > 0) fitPoints(pts, true);
+  }
+  function runPlan() {
+    closeDropdowns(); closeStationPopover();
+    if (!startStation || !endStation) { statusMini.textContent = "请输入有效的起点和终点站"; return; }
+    if (startStation === endStation) { statusMini.textContent = "起点和终点不能相同"; return; }
+    selectedGids.clear(); renderLineChips();
+    const routes = findRoutes(startStation, endStation, 4);
+    if (routes.length === 0) { statusMini.textContent = "未找到可达线路"; return; }
+    assignBadgePositions(routes);
+    activeRoutes = routes;
+    selectedRouteIdx = 0;
+    routeRevealT0 = performance.now();
+    checkedRoutes.clear();
+    routes.forEach((_, idx) => checkedRoutes.add(idx));
+    document.body.classList.add("has-sheet");
+    document.body.classList.remove("sheet-collapsed");
+    btnSheetFold.textContent = "收起";
+    routeSheet.classList.add("show");
+    renderRouteSheet(); updateStatusBar();
+    fitCheckedRoutes();
+    scheduleRender();
+  }
+  function selectRoute(idx) {
+    if (idx < 0 || idx >= activeRoutes.length) return;
+    checkedRoutes.add(idx);
+    selectedRouteIdx = idx;
+    renderRouteSheet(); updateStatusBar();
+    fitPoints(activeRoutes[idx].polyPts, true);
+    scheduleRender();
+  }
+  function toggleRouteChecked(idx) {
+    if (idx < 0 || idx >= activeRoutes.length) return;
+    if (checkedRoutes.has(idx)) {
+      if (checkedRoutes.size <= 1) return;
+      checkedRoutes.delete(idx);
+      if (selectedRouteIdx === idx) {
+        selectedRouteIdx = [...checkedRoutes].sort((a, b) => a - b)[0];
+      }
+    } else {
+      checkedRoutes.add(idx);
+      selectedRouteIdx = idx;
+    }
+    renderRouteSheet(); updateStatusBar();
+    fitCheckedRoutes();
+    scheduleRender();
+  }
+  const tabsLeft = document.getElementById("tabsLeft");
+  const tabsRight = document.getElementById("tabsRight");
+  function updateTabScrollBtns() {
+    const maxScroll = routeTabs.scrollWidth - routeTabs.clientWidth;
+    tabsLeft.classList.toggle("show", routeTabs.scrollLeft > 6);
+    tabsRight.classList.toggle("show", maxScroll > 6 && routeTabs.scrollLeft < maxScroll - 6);
+  }
+  routeTabs.addEventListener("scroll", updateTabScrollBtns, { passive: true });
+  tabsLeft.addEventListener("click", e => { e.stopPropagation(); routeTabs.scrollBy({ left: -160, behavior: "smooth" }); });
+  tabsRight.addEventListener("click", e => { e.stopPropagation(); routeTabs.scrollBy({ left: 160, behavior: "smooth" }); });
+  routeTabs.addEventListener("wheel", e => {
+    if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+      e.preventDefault();
+      routeTabs.scrollLeft += e.deltaY;
+    }
+  }, { passive: false });
+  let rtDrag = false, rtStartX = 0, rtScroll0 = 0;
+  routeTabs.addEventListener("mousedown", e => {
+    rtDrag = true; rtStartX = e.clientX; rtScroll0 = routeTabs.scrollLeft;
+  });
+  window.addEventListener("mousemove", e => {
+    if (!rtDrag) return;
+    routeTabs.scrollLeft = rtScroll0 - (e.clientX - rtStartX);
+  });
+  window.addEventListener("mouseup", () => { rtDrag = false; });
+  function renderRouteSheet() {
+    const allChecked = activeRoutes.length > 0 && checkedRoutes.size === activeRoutes.length;
+    document.getElementById("sheetTitle").textContent =
+      `${startStation} → ${endStation}（已显 ${checkedRoutes.size}/${activeRoutes.length} 条）`;
+    btnSelectAllRoutes.textContent = allChecked ? "仅看当前" : "全选";
+    routeTabs.innerHTML = "";
+    let activeTabEl = null;
+    activeRoutes.forEach((r, idx) => {
+      const isChecked = checkedRoutes.has(idx);
+      const isAct = idx === selectedRouteIdx && isChecked;
+      const tab = document.createElement("div");
+      tab.setAttribute("role", "button");
+      tab.className = "route-tab" + (isAct ? " active" : "") + (isChecked ? "" : " unchecked");
+      if (isAct) activeTabEl = tab;
+      const shorts = r.legs.map(l => groupById.get(l.gid).short);
+      const allNum = shorts.every(s => /^\d+$/.test(s));
+      const lineStr = allNum ? shorts.join("→") + "号线" : r.legs.map(l => l.lineName).join("→");
+      const chk = document.createElement("button");
+      chk.type = "button";
+      chk.className = "tab-check" + (isChecked ? " on" : "");
+      chk.title = isChecked ? "取消在地图展示此路线" : "勾选在地图对比此路线";
+      if (isChecked) {
+        chk.style.background = r.badgeColor;
+        chk.textContent = "✓";
+      }
+      chk.addEventListener("click", e => {
+        e.stopPropagation();
+        toggleRouteChecked(idx);
+      });
+      const badge = document.createElement("span");
+      badge.className = "num-circle";
+      badge.style.background = r.badgeColor;
+      badge.textContent = String(r.rank);
+      const meta = document.createElement("div");
+      meta.className = "tab-meta";
+      meta.innerHTML = `
+        <span class="tab-stops">${r.totalStops}站 · ${r.transfers === 0 ? "直达" : r.transfers + "次换乘"}</span>
+        <span class="tab-sub">${lineStr}</span>
+      `;
+      tab.appendChild(chk);
+      tab.appendChild(badge);
+      tab.appendChild(meta);
+      tab.addEventListener("click", () => selectRoute(idx));
+      routeTabs.appendChild(tab);
+    });
+    requestAnimationFrame(() => {
+      if (activeTabEl) activeTabEl.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+      updateTabScrollBtns();
+    });
+    const cur = activeRoutes[selectedRouteIdx];
+    routeDetail.innerHTML = "";
+    if (!cur) return;
+    const qm = getQueryMins();
+    cur.legs.forEach((leg, li) => {
+      if (li > 0) {
+        const tb = document.createElement("div");
+        tb.className = "transfer-banner";
+        tb.innerHTML = `<span>换</span><span>在 <strong>${leg.from}</strong> 站换乘 <strong>${leg.lineName}</strong></span>`;
+        routeDetail.appendChild(tb);
+      }
+      const item = document.createElement("div");
+      item.className = "leg-item";
+      const g = groupById.get(leg.gid);
+      const midStations = leg.stations.slice(1, -1);
+      const viaText = midStations.length > 0 ? `途经：${midStations.join(" → ")}` : "相邻站直达";
+      const br = BRANCHES[leg.bIdx];
+      const ttRow = lookupLegTimetable(leg.from, leg.gid, br, leg.dir);
+      const hwTxt = getHeadwayLabel(leg.gid, qm);
+      let timeHtml = `<div class="leg-time-row"><span>${hwTxt}</span></div>`;
+      if (ttRow) {
+        const st = getDirStatus(ttRow[2], ttRow[3], qm);
+        const pCls = st === "open" ? "open" : (st === "soon" ? "soon" : "missed");
+        const pTxt = st === "open" ? "有车" : (st === "soon" ? "将收车" : "已停运");
+        timeHtml = `<div class="leg-time-row"><span>首 ${ttRow[2]} · 末 ${ttRow[3]}</span><span>· ${hwTxt}</span><span class="st-pill ${pCls}">${pTxt}</span></div>`;
+      }
+      item.innerHTML = `
+        <div class="leg-rail">
+          <span class="leg-node" style="border-color:${leg.color}"></span>
+          <span class="leg-bar" style="background:${leg.color}"></span>
+          <span class="leg-node" style="border-color:${leg.color}"></span>
+        </div>
+        <div class="leg-body">
+          <div class="leg-head">
+            <span class="mini-badge" style="background:${leg.color}">${g.short}</span>
+            <span>${leg.lineName}</span>
+            <span>· ${leg.from} → ${leg.to}（${leg.stops}站）</span>
+            ${leg.isMaglev ? '<span class="maglev-warn">另购磁浮票</span>' : ''}
+          </div>
+          <div class="leg-dir">乘车方向：<strong>${leg.direction}</strong></div>
+          ${timeHtml}
+          <div class="leg-dir" style="margin-top:3px;font-size:11px;">${viaText}</div>
+        </div>
+      `;
+      routeDetail.appendChild(item);
+    });
+  }
+  btnSelectAllRoutes.addEventListener("click", e => {
+    e.stopPropagation();
+    if (activeRoutes.length === 0) return;
+    if (checkedRoutes.size === activeRoutes.length) {
+      checkedRoutes.clear();
+      checkedRoutes.add(selectedRouteIdx);
+    } else {
+      activeRoutes.forEach((_, idx) => checkedRoutes.add(idx));
+    }
+    renderRouteSheet();
+    updateStatusBar();
+    fitCheckedRoutes();
+    scheduleRender();
+  });
+  function toggleSheetFold(e) {
+    if (e) e.stopPropagation();
+    const folded = document.body.classList.toggle("sheet-collapsed");
+    btnSheetFold.textContent = folded ? "展开" : "收起";
+  }
+  btnSheetFold.addEventListener("click", toggleSheetFold);
+  document.getElementById("sheetToggle").addEventListener("click", toggleSheetFold);
+  document.getElementById("sheetGrabber").addEventListener("click", toggleSheetFold);
+  function openStationPopover(cn) {
+    tappedNode = cn;
+    tapPulseT0 = performance.now();
+    suggestBox.classList.remove("show"); linePanel.classList.remove("show");
+    document.getElementById("spName").textContent = cn.op.n;
+    document.getElementById("spLines").innerHTML = cn.op.gids.map(gid => {
+      const g = groupById.get(gid);
+      return `<span class="mini-badge" style="background:${g.color}">${g.short}</span>`;
+    }).join("");
+    stationPop.classList.add("show");
+    updateCalloutPosition(); scheduleRender();
+  }
+  function closeStationPopover() {
+    if (!tappedNode) return;
+    tappedNode = null; stationPop.classList.remove("show"); scheduleRender();
+  }
+  document.getElementById("spSetStart").addEventListener("click", () => {
+    if (!tappedNode) return;
+    startStation = tappedNode.op.n; inpStart.value = startStation;
+    updateClearButtons(); closeStationPopover();
+    if (startStation && endStation) runPlan();
+  });
+  document.getElementById("spSetEnd").addEventListener("click", () => {
+    if (!tappedNode) return;
+    endStation = tappedNode.op.n; inpEnd.value = endStation;
+    updateClearButtons(); closeStationPopover();
+    if (startStation && endStation) runPlan();
+  });
+  document.getElementById("spShowTime").addEventListener("click", () => {
+    if (!tappedNode) return;
+    openStationTimetable(tappedNode.op.n);
+  });
+  document.getElementById("btnIn").addEventListener("click", () => zoomAt(vw * 0.5, vh * 0.5, Math.SQRT2, true));
+  document.getElementById("btnOut").addEventListener("click", () => zoomAt(vw * 0.5, vh * 0.5, 1 / Math.SQRT2, true));
+  document.getElementById("btnReset").addEventListener("click", () => resetView(true));
+  const btnDark = document.getElementById("btnDark");
+  btnDark.addEventListener("click", () => {
+    const isDark = document.body.classList.toggle("dark");
+    btnDark.classList.toggle("active", isDark);
+    try { localStorage.setItem("shmetro_rmp_dark", isDark ? "1" : "0"); } catch (_) {}
+    scheduleRender();
+  });
+  try {
+    if (localStorage.getItem("shmetro_rmp_dark") === "1") {
+      document.body.classList.add("dark"); btnDark.classList.add("active");
+    }
+  } catch (_) {}
+  renderLineChips();
+  updateStatusBar();
+  window.addEventListener("resize", resize);
+  canvas.width = Math.round(vw * dpr);
+  canvas.height = Math.round(vh * dpr);
+  canvas.style.width = vw + "px";
+  canvas.style.height = vh + "px";
+  resetView(false);
+})();
+</script>
+</body>
+</html>
