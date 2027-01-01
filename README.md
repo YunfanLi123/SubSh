@@ -11,7 +11,7 @@
 [![Offline](https://img.shields.io/badge/100%25%20Offline-Zero%20Permissions-0EA5E9)](https://github.com/YunfanLi123/SubSh/releases/latest)
 [![License](https://img.shields.io/badge/License-MIT-64748B)](LICENSE)
 
-[**立即下载纯净版 APK（165 KB）**](https://github.com/YunfanLi123/SubSh/releases/latest) &nbsp;·&nbsp; [**观看 1080p 宣传片（含音效）**](https://github.com/YunfanLi123/SubSh/releases/latest)
+[**立即下载纯净版 APK（165 KB）**](https://github.com/YunfanLi123/SubSh/raw/v1.0.0/releases/%E4%B8%8A%E6%B5%B7%E5%9C%B0%E9%93%81.apk) &nbsp;·&nbsp; [**下载 1080p 有声宣传片**](https://github.com/YunfanLi123/SubSh/raw/v1.0.0/docs/media/SubSh_promo.mp4)
 
 </div>
 
@@ -22,7 +22,7 @@
     <img src="docs/screenshots/promo_preview.gif" alt="SubSh 发布宣传片预览" width="100%" />
   </a>
   <br />
-  <sub>点击上方动图或前往 <a href="https://github.com/YunfanLi123/SubSh/releases/latest">Releases</a> 下载 1080p 有声版宣传片 <code>SubSh_promo_1080p.mp4</code></sub>
+  <sub>点击上方动图或直链下载 1080p 有声宣传片 <a href="https://github.com/YunfanLi123/SubSh/raw/v1.0.0/docs/media/SubSh_promo.mp4"><code>SubSh_promo.mp4</code></a></sub>
 </p>
 
 ## 核心亮点
@@ -46,7 +46,7 @@
 
 ## 安装使用
 
-1. 前往 [Releases](https://github.com/YunfanLi123/SubSh/releases/latest) 下载 `上海地铁.apk`（`168,871` 字节，已 v2/v3 签名）。
+1. 点击直链下载 [**上海地铁.apk**](https://github.com/YunfanLi123/SubSh/raw/v1.0.0/releases/%E4%B8%8A%E6%B5%B7%E5%9C%B0%E9%93%81.apk)（`168,871` 字节，已 v2/v3 正式签名，位于 `releases/上海地铁.apk`）。
 2. 在 Android 手机（Android 7.0 及以上）直接点击安装即可离线使用；若无需安装，也可直接用浏览器打开 `web/index.html`。
 
 ## 目录结构
